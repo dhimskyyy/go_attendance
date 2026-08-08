@@ -1,0 +1,83 @@
+name: go_attendance
+description: "Go Attendance — Mobile attendance application for teachers."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # Backend & Realtime
+  supabase_flutter: ^2.5.6
+
+  # State management
+  flutter_riverpod: ^2.5.1
+  riverpod_annotation: ^2.3.5
+
+  # Navigation
+  go_router: ^14.2.0
+
+  # Offline cache (typed boxes)
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+  # Secure storage (iOS Keychain)
+  flutter_secure_storage: ^9.2.2
+
+  # Location & Maps
+  geolocator: ^12.0.0
+  google_maps_flutter: ^2.6.1
+
+  # Face verification
+  google_mlkit_face_detection: ^0.14.0
+  camera: ^0.11.0
+
+  # Charts (admin)
+  fl_chart: ^0.68.0
+
+  # Connectivity
+  connectivity_plus: ^6.0.3
+
+  # Local notifications
+  flutter_local_notifications: ^17.2.1
+
+  # Functional types
+  dartz: ^0.10.1
+
+  # Storage client types (FileOptions, etc.)
+  storage_client: ^2.8.0
+
+  # Code-gen annotations (used by freezed/json_serializable)
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.9.0
+
+  # i18n / date / tz
+  intl: ^0.19.0
+  timezone: ^0.9.4
+
+  # Logging & image cache
+  logger: ^2.4.0
+  cached_network_image: ^3.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+  # Code generation
+  build_runner: ^2.4.11
+  riverpod_generator: ^2.4.0
+  freezed: ^2.5.7
+  json_serializable: ^6.8.0
+
+  # Test fakes
+  mocktail: ^1.0.3
+
+flutter:
+  uses-material-design: true
