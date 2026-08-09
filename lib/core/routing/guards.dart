@@ -10,7 +10,6 @@ class RouteGuards {
   const RouteGuards._();
 
   static const Set<String> _publicRoutes = <String>{
-    Routes.splash,
     Routes.login,
     Routes.register,
     Routes.forgot,
@@ -21,19 +20,27 @@ class RouteGuards {
     final String location = state.matchedLocation;
 
     // While auth state is unknown, only allow splash and public routes.
-    if (auth.isLoading && location != Routes.splash) {
-      return Routes.splash;
+    if (auth.isLoading) {
+      return location == Routes.splash ? null : Routes.splash;
     }
 
     final Profile? profile = auth.valueOrNull;
 
+    // If auth failed at splash, stay on splash to show error + retry.
+    if (auth.hasError && location == Routes.splash) {
+      return null;
+    }
+
     // Not signed in → only public routes.
     if (profile == null) {
+      if (location == Routes.splash) {
+        return Routes.login;
+      }
       return _publicRoutes.contains(location) ? null : Routes.login;
     }
 
     final bool inAdminSpace = location.startsWith('/admin');
-    final bool onPublicAuthRoute = _publicRoutes.contains(location);
+    final bool onPublicAuthRoute = _publicRoutes.contains(location) || location == Routes.splash;
 
     // Already signed in: don't sit on splash/login/register/forgot.
     if (onPublicAuthRoute) {

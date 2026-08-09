@@ -139,7 +139,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             ),
             const SizedBox(height: 16),
             OutlinedButton(
-              onPressed: () => context.goNamed(Routes.login),
+              onPressed: () => context.go(Routes.login),
               child: const Text('Back to login'),
             ),
           ],

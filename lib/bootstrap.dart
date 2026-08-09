@@ -26,39 +26,41 @@ import 'core/utils/logger.dart';
 /// 4. `runZonedGuarded` catches async errors that escape the framework so they
 ///    surface in logs (and, later, a crash reporter) instead of vanishing.
 Future<void> bootstrap() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  runZonedGuarded<Future<void>>(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-  await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+      await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+      ]);
 
-  final Env env = Env.fromDartDefine();
+      final Env env = Env.fromDartDefine();
 
-  await Hive.initFlutter();
-  await _openHiveBoxes();
+      await Hive.initFlutter();
+      await _openHiveBoxes();
 
-  await Supabase.initialize(
-    url: env.supabaseUrl,
-    // ignore: deprecated_member_use
-    anonKey: env.supabaseAnonKey,
-  );
+      await Supabase.initialize(
+        url: env.supabaseUrl,
+        // ignore: deprecated_member_use
+        anonKey: env.supabaseAnonKey,
+      );
 
-  FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
-    AppLogger.error('flutter', details.exception, details.stack);
-  };
+      FlutterError.onError = (FlutterErrorDetails details) {
+        FlutterError.presentError(details);
+        AppLogger.error('flutter', details.exception, details.stack);
+      };
 
-  runZonedGuarded<void>(
-    () => runApp(
-      ProviderScope(
-        overrides: <Override>[
-          envProvider.overrideWithValue(env),
-        ],
-        observers: <ProviderObserver>[AppProviderObserver()],
-        child: const GoAttendanceApp(),
-      ),
-    ),
+      runApp(
+        ProviderScope(
+          overrides: <Override>[
+            envProvider.overrideWithValue(env),
+          ],
+          observers: <ProviderObserver>[AppProviderObserver()],
+          child: const GoAttendanceApp(),
+        ),
+      );
+    },
     (Object error, StackTrace stack) {
       AppLogger.error('zone', error, stack);
     },

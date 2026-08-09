@@ -168,9 +168,9 @@ class GoAttendanceRouter {
 class RouterRefreshNotifier extends ChangeNotifier {
   RouterRefreshNotifier(Ref ref) {
     ref.listen<UserRole?>(currentRoleProvider, (_, UserRole? __) => notifyListeners());
-    ref.listen<AsyncValue<dynamic>>(
+    ref.listen<AsyncValue<Profile?>>(
       authControllerProvider,
-      (_, AsyncValue<dynamic> __) => notifyListeners(),
+      (_, AsyncValue<Profile?> __) => notifyListeners(),
     );
   }
 }

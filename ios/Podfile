@@ -66,8 +66,12 @@ post_install do |installer|
   ]
   mlkit_frameworks.each do |fw|
     path = File.join(File.dirname(__FILE__), fw)
-    if File.exist?(path)
-      system("lipo -thin x86_64 '#{path}' -output /tmp/mlkit_thin 2>/dev/null && mv /tmp/mlkit_thin '#{path}'")
+    next unless File.exist?(path)
+
+    archs = `lipo -archs '#{path}'`.strip
+    if archs.include?('x86_64')
+      system("rm -rf '#{path}' && cp -R '#{path}.bak' '#{path}'") if File.exist?("#{path}.bak")
+      system("cp -R '#{path}' '#{path}.bak'")
     end
   end
 end

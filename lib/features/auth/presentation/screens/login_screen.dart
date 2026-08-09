@@ -151,7 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: TextButton(
                     onPressed: isLoading
                         ? null
-                        : () => context.pushNamed(Routes.forgot),
+                        : () => context.push(Routes.forgot),
                     child: const Text('Forgot password?'),
                   ),
                 ),
@@ -169,7 +169,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const Text("Don't have an account?"),
                     TextButton(
                       onPressed:
-                          isLoading ? null : () => context.pushNamed(Routes.register),
+                          isLoading ? null : () => context.push(Routes.register),
                       child: const Text('Register'),
                     ),
                   ],

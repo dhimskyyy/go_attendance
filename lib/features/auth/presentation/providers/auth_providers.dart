@@ -1,5 +1,7 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/error/failures.dart';
 import '../../data/providers/auth_data_providers.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -28,9 +30,19 @@ class AuthController extends AsyncNotifier<Profile?> {
     // Attempt to restore the session on app boot. The result becomes the
     // initial AsyncValue.data — splash then routes by role.
     final RestoreSession restore = ref.read(restoreSessionUseCaseProvider);
-    final result = await restore();
+    final result = await restore().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => const Left<Failure, Profile?>(
+        NetworkFailure('Session restore timed out.'),
+      ),
+    );
     return result.fold(
-      (failure) => null,
+      (failure) {
+        if (failure is NetworkFailure) {
+          throw failure;
+        }
+        return null;
+      },
       (profile) => profile,
     );
   }

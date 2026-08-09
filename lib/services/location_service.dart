@@ -4,42 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/error/exceptions.dart' as app_exc;
-import '../core/utils/geo_utils.dart';
+import '../features/home/domain/value_objects/geo_point.dart';
 
-/// Snapshot of a device position in WGS-84 decimal degrees.
-class GeoPoint {
-  const GeoPoint({
-    required this.lat,
-    required this.lng,
-    this.accuracyMeters,
-    this.isMocked = false,
-  });
-
-  factory GeoPoint.fromPosition(Position p) => GeoPoint(
-        lat: p.latitude,
-        lng: p.longitude,
-        accuracyMeters: p.accuracy,
-        isMocked: p.isMocked,
-      );
-
-  final double lat;
-  final double lng;
-  final double? accuracyMeters;
-  final bool isMocked;
-
-  /// Haversine distance in meters to [other].
-  double distanceTo(GeoPoint other) =>
-      haversineMeters(lat, lng, other.lat, other.lng);
-
-  @override
-  String toString() => 'GeoPoint($lat, $lng, accuracy=$accuracyMeters)';
-}
+GeoPoint _geoPointFromPosition(Position p) => GeoPoint(
+      lat: p.latitude,
+      lng: p.longitude,
+      accuracyMeters: p.accuracy,
+      isMocked: p.isMocked,
+    );
 
 abstract interface class LocationService {
   Future<GeoPoint> current();
   Stream<GeoPoint> stream();
   Future<bool> isServiceEnabled();
   Future<LocationPermission> ensurePermission();
+  Future<bool> openSettings();
 }
 
 class GeolocatorLocationService implements LocationService {
@@ -100,7 +79,7 @@ class GeolocatorLocationService implements LocationService {
           'Mock location detected; please disable mock locations.',
         );
       }
-      return GeoPoint.fromPosition(p);
+      return _geoPointFromPosition(p);
     } on app_exc.AppException {
       rethrow;
     } catch (e) {
@@ -114,8 +93,18 @@ class GeolocatorLocationService implements LocationService {
   Stream<GeoPoint> stream() {
     return _platform
         .getPositionStream(locationSettings: _settings)
-        .map(GeoPoint.fromPosition);
+        .map((Position p) {
+      if (p.isMocked) {
+        throw app_exc.MockLocationDetectedException(
+          'Mock location detected; please disable mock locations.',
+        );
+      }
+      return _geoPointFromPosition(p);
+    });
   }
+
+  @override
+  Future<bool> openSettings() => _platform.openAppSettings();
 }
 
 /// DI seam — overridden in tests with fakes.

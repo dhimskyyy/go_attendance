@@ -1,0 +1,150 @@
+import 'package:dartz/dartz.dart';
+
+import '../../../../core/constants/enums.dart';
+import '../../../../core/error/error_mapper.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/utils/logger.dart';
+import '../../../../services/cache_service.dart';
+import '../../domain/entities/school.dart';
+import '../../domain/entities/today_attendance.dart';
+import '../../domain/repositories/home_repository.dart';
+import '../datasources/home_remote_datasource.dart';
+import '../models/home_models.dart';
+
+class HomeRepositoryImpl implements HomeRepository {
+  HomeRepositoryImpl({
+    required HomeDataSource remote,
+    required CacheService cache,
+  }) : _remote = remote,
+       _cache = cache;
+
+  final HomeDataSource _remote;
+  final CacheService _cache;
+
+  @override
+  Future<Either<Failure, School>> fetchSchool(String schoolId) async {
+    try {
+      final SchoolModel model = await _remote.fetchSchool(schoolId);
+      return Right<Failure, School>(model.toEntity());
+    } catch (e, st) {
+      AppLogger.error('home.school', e, st);
+      return Left<Failure, School>(ErrorMapper.toFailure(e, st));
+    }
+  }
+
+  @override
+  Future<Either<Failure, TodayAttendance>> fetchTodayAttendance({
+    required String teacherId,
+    required DateTime date,
+  }) async {
+    try {
+      final TodayAttendanceModel? model = await _remote.fetchTodayAttendance(
+        teacherId: teacherId,
+        date: date,
+      );
+      final TodayAttendance entity =
+          model?.toEntity() ??
+          TodayAttendance(
+            attendanceDate: date,
+            status: AttendanceStatus.present,
+            processingStatus: ProcessingStatus.valid,
+          );
+      return Right<Failure, TodayAttendance>(entity);
+    } catch (e, st) {
+      AppLogger.error('home.attendance', e, st);
+      return Left<Failure, TodayAttendance>(ErrorMapper.toFailure(e, st));
+    }
+  }
+
+  @override
+  Future<Either<Failure, TodayAttendance>> getTodayAttendanceCached({
+    required String teacherId,
+    required DateTime date,
+  }) async {
+    final String key = _remote.cacheKey(teacherId, date);
+    final String box = _remote.todayBoxName;
+
+    // 1. Try local cache
+    try {
+      final Map<String, dynamic>? localJson = _cache.getJson(box, key);
+      if (localJson != null) {
+        final TodayAttendanceModel localModel = TodayAttendanceModel.fromJson(
+          localJson,
+        );
+        return Right<Failure, TodayAttendance>(localModel.toEntity());
+      }
+    } catch (e, st) {
+      AppLogger.error('home.cache_read', e, st);
+    }
+
+    // 2. Fetch remote
+    final Either<Failure, TodayAttendance> remoteResult =
+        await fetchTodayAttendance(teacherId: teacherId, date: date);
+
+    // 3. Write-through to cache on success
+    return remoteResult.fold(
+      (Failure f) => remoteResult, // Forward failure
+      (TodayAttendance att) {
+        try {
+          final TodayAttendanceModel model = TodayAttendanceModel.fromEntity(
+            att,
+          );
+          _cache.putJson(box, key, model.toJson());
+        } catch (e, st) {
+          AppLogger.error('home.cache_write', e, st);
+        }
+        return Right<Failure, TodayAttendance>(att);
+      },
+    );
+  }
+
+  @override
+  Future<Either<Failure, MonthlySummary>> fetchMonthlySummary({
+    required String teacherId,
+    required DateTime month,
+  }) async {
+    try {
+      final List<TodayAttendanceModel> rows = await _remote
+          .fetchMonthlyAttendance(teacherId: teacherId, month: month);
+
+      int present = 0;
+      int late = 0;
+      int checkedOut = 0;
+      int autoCheckout = 0;
+
+      for (final TodayAttendanceModel row in rows) {
+        if (row.processingStatus == ProcessingStatus.failedLocation) {
+          // If geofence failed, does not count as valid attendance status.
+          continue;
+        }
+        switch (row.status) {
+          case AttendanceStatus.present:
+            present++;
+            break;
+          case AttendanceStatus.late:
+            late++;
+            break;
+          case AttendanceStatus.checkedOut:
+            checkedOut++;
+            break;
+          case AttendanceStatus.autoCheckout:
+            autoCheckout++;
+            break;
+        }
+      }
+
+      return Right<Failure, MonthlySummary>(
+        MonthlySummary(
+          month: month,
+          present: present,
+          late: late,
+          checkedOut: checkedOut,
+          autoCheckout: autoCheckout,
+        ),
+      );
+    } catch (e, st) {
+      AppLogger.error('home.monthly_summary', e, st);
+      return Left<Failure, MonthlySummary>(ErrorMapper.toFailure(e, st));
+    }
+  }
+}
