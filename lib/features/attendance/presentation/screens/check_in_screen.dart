@@ -1,13 +1,135 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-/// M3 stub.
-class CheckInScreen extends StatelessWidget {
+import '../../../../core/routing/routes.dart';
+import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/widgets/gps_indicator.dart';
+import '../../../../shared/widgets/primary_button.dart';
+import '../../../home/domain/entities/school.dart';
+import '../../../home/domain/value_objects/geo_point.dart';
+import '../../../home/presentation/providers/home_providers.dart';
+import '../../../home/presentation/widgets/mini_map.dart';
+
+class CheckInScreen extends ConsumerWidget {
   const CheckInScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Check-in — coming in M3')),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<School> schoolAsync = ref.watch(schoolProvider);
+    final AsyncValue<GeoPoint> locationAsync = ref.watch(
+      locationStreamProvider,
     );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Check-in Verification')),
+      body: schoolAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+        data: (School school) {
+          final GpsState gpsState = _stateFor(locationAsync);
+          final int? distanceMeters = _distance(school, locationAsync);
+          final bool isGpsReady = gpsState == GpsState.ready;
+
+          // Time gating in school timezone
+          final int startHour =
+              int.tryParse(school.checkinStart.split(':').first) ?? 6;
+          final bool isTimeAllowed = DateTimeUtils.isCheckInAllowed(
+            DateTime.now(),
+            school.timezone,
+            startHour: startHour,
+          );
+
+          final bool canProceed =
+              isGpsReady && isTimeAllowed;
+
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Confirm Geofence Location',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Please ensure you are within the school boundary radius of ${school.allowedRadiusM} meters.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Stack(
+                      children: [
+                        MiniMap(
+                          schoolLat: school.latitude,
+                          schoolLng: school.longitude,
+                          schoolName: school.name,
+                          allowedRadiusM: school.allowedRadiusM,
+                          userLat: locationAsync.valueOrNull?.lat,
+                          userLng: locationAsync.valueOrNull?.lng,
+                          height: double.infinity,
+                        ),
+                        Positioned(
+                          left: 12,
+                          top: 12,
+                          right: 12,
+                          child: Card(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surface.withValues(alpha: 0.90),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: GpsIndicator(
+                                state: gpsState,
+                                distanceMeters: distanceMeters,
+                                allowedRadiusM: school.allowedRadiusM,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                 PrimaryButton(
+                  label: 'Proceed to Face Verification',
+                  icon: Icons.face_outlined,
+                  loading: false,
+                  onPressed: canProceed
+                      ? () => context.push('${Routes.face}?type=checkin')
+                      : null,
+                  helper: !isTimeAllowed
+                      ? 'Check-in opens at ${school.checkinStart}.'
+                      : (!isGpsReady
+                            ? 'Waiting for high-accuracy GPS signal...'
+                            : null),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static GpsState _stateFor(AsyncValue<GeoPoint> locationAsync) {
+    if (locationAsync.hasError) return GpsState.denied;
+    if (locationAsync.isLoading) return GpsState.acquiring;
+    return GpsState.ready;
+  }
+
+  static int? _distance(School school, AsyncValue<GeoPoint> locationAsync) {
+    final GeoPoint? p = locationAsync.valueOrNull;
+    if (p == null) return null;
+    final GeoPoint here = GeoPoint(lat: school.latitude, lng: school.longitude);
+    return here.distanceTo(p).round();
   }
 }

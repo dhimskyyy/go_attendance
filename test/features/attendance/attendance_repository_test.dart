@@ -1,0 +1,138 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_attendance/core/error/failures.dart';
+import 'package:go_attendance/features/attendance/data/datasources/attendance_remote_datasource.dart';
+import 'package:go_attendance/features/attendance/data/models/attendance_model.dart';
+import 'package:go_attendance/features/attendance/data/repositories/attendance_repository_impl.dart';
+import 'package:go_attendance/services/cache_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _FakeCache implements CacheService {
+  final Map<String, Map<String, dynamic>> store =
+      <String, Map<String, dynamic>>{};
+
+  @override
+  Future<void> putJson(
+    String box,
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    store['$box/$key'] = value;
+  }
+
+  @override
+  Map<String, dynamic>? getJson(String box, String key) => store['$box/$key'];
+
+  @override
+  Future<void> remove(String box, String key) async =>
+      store.remove('$box/$key');
+
+  @override
+  Future<void> clear(String box) async => store.clear();
+}
+
+class _MockDataSource implements AttendanceDataSource {
+  PostgrestException? errorToThrow;
+  AttendanceModel? returnModel;
+
+  @override
+  Future<AttendanceModel> submitCheckIn({
+    required double lat,
+    required double lng,
+    required int distance,
+    required String photoUrl,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return returnModel!;
+  }
+
+  @override
+  Future<AttendanceModel> submitCheckOut({
+    required double lat,
+    required double lng,
+    required int distance,
+    required String photoUrl,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return returnModel!;
+  }
+}
+
+void main() {
+  group('AttendanceRepositoryImpl Error Mapping', () {
+    late _MockDataSource remote;
+    late _FakeCache cache;
+    late AttendanceRepositoryImpl repo;
+
+    setUp(() {
+      remote = _MockDataSource();
+      cache = _FakeCache();
+      repo = AttendanceRepositoryImpl(remote: remote, cache: cache);
+    });
+
+    test('maps Postgres DUPLICATE to ValidationFailure', () async {
+      remote.errorToThrow = const PostgrestException(
+        message: 'DUPLICATE',
+        code: 'P0001',
+      );
+
+      final result = await repo.submitCheckIn(
+        lat: 0.0,
+        lng: 0.0,
+        distance: 10,
+        photoUrl: 'url',
+      );
+
+      expect(result.isLeft(), isTrue);
+      result.fold((failure) {
+        expect(failure, isA<ValidationFailure>());
+        expect(
+          (failure as ValidationFailure).reason,
+          ValidationReason.duplicate,
+        );
+      }, (_) => fail('expected Left'));
+    });
+
+    test('maps Postgres TOO_EARLY to ValidationFailure', () async {
+      remote.errorToThrow = const PostgrestException(
+        message: 'TOO_EARLY',
+        code: 'P0001',
+      );
+
+      final result = await repo.submitCheckIn(
+        lat: 0.0,
+        lng: 0.0,
+        distance: 10,
+        photoUrl: 'url',
+      );
+
+      expect(result.isLeft(), isTrue);
+      result.fold((failure) {
+        expect(failure, isA<ValidationFailure>());
+        expect(
+          (failure as ValidationFailure).reason,
+          ValidationReason.tooEarly,
+        );
+      }, (_) => fail('expected Left'));
+    });
+
+    test('maps Postgres HOLIDAY to ValidationFailure', () async {
+      remote.errorToThrow = const PostgrestException(
+        message: 'HOLIDAY',
+        code: 'P0001',
+      );
+
+      final result = await repo.submitCheckIn(
+        lat: 0.0,
+        lng: 0.0,
+        distance: 10,
+        photoUrl: 'url',
+      );
+
+      expect(result.isLeft(), isTrue);
+      result.fold((failure) {
+        expect(failure, isA<ValidationFailure>());
+        expect((failure as ValidationFailure).reason, ValidationReason.holiday);
+      }, (_) => fail('expected Left'));
+    });
+  });
+}

@@ -6,8 +6,6 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('History — coming in M5')),
-    );
+    return const Scaffold(body: Center(child: Text('History — coming in M5')));
   }
 }

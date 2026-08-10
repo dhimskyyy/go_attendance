@@ -164,10 +164,14 @@ class AuthRemoteDataSource {
     final Completer<sb.Session?> completer = Completer<sb.Session?>();
     _inflightRefresh = completer.future;
     _doRefresh().then((sb.Session? s) {
-      completer.complete(s);
+      if (!completer.isCompleted) {
+        completer.complete(s);
+      }
       _inflightRefresh = null;
     }).catchError((Object e) {
-      completer.complete(null);
+      if (!completer.isCompleted) {
+        completer.complete(null);
+      }
       _inflightRefresh = null;
     });
     return completer.future;

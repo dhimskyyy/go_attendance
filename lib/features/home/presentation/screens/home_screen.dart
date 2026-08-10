@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/routing/routes.dart';
+import '../../../../services/cache_service.dart';
 import '../../../../services/location_service.dart';
 import '../../../../shared/providers/connectivity_provider.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -45,6 +46,13 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          final profile = ref.read(currentProfileSelectorProvider);
+          if (profile != null) {
+            final cache = ref.read(cacheServiceProvider);
+            final now = DateTime.now();
+            final String key = '${profile.id}_${now.year}-${now.month}-${now.day}';
+            await cache.remove('today_attendance', key);
+          }
           ref.invalidate(schoolProvider);
           ref.invalidate(todayAttendanceProvider);
           ref.invalidate(monthlySummaryProvider);
@@ -323,9 +331,13 @@ class _ActionButtons extends ConsumerWidget {
     );
 
     final bool locationDenied = locationAsync.hasError;
-    final bool hasCheckedIn = todayAsync.valueOrNull?.hasCheckedIn ?? false;
-    final bool hasCheckedOut = todayAsync.valueOrNull?.hasCheckedOut ?? false;
-    final bool canCheckIn = !hasCheckedIn && !locationDenied;
+    final TodayAttendance? today = todayAsync.valueOrNull;
+    final bool hasCheckedIn = today?.hasCheckedIn ?? false;
+    final bool hasCheckedOut = today?.hasCheckedOut ?? false;
+    final bool isTodayLoading = todayAsync.isLoading;
+
+    // Enable check-in button even if already checked in, to show the dialog
+    final bool enableCheckIn = !locationDenied;
     final bool canCheckOut = hasCheckedIn && !hasCheckedOut && !locationDenied;
 
     return Column(
@@ -333,12 +345,20 @@ class _ActionButtons extends ConsumerWidget {
         PrimaryButton(
           label: 'Check in',
           icon: Icons.login,
-          onPressed: canCheckIn ? () => context.push(Routes.checkIn) : null,
-          helper: locationDenied
-              ? 'Location permission required.'
-              : (canCheckIn
-                    ? null
-                    : 'Check-in window is 06:00–07:15 (server-validated).'),
+          loading: isTodayLoading,
+          onPressed: enableCheckIn
+              ? () {
+                  final latestToday = ref.read(todayAttendanceProvider).valueOrNull;
+                  final latestHasCheckedIn = latestToday?.hasCheckedIn ?? false;
+
+                  if (latestHasCheckedIn && latestToday != null) {
+                    _showAlreadyCheckedInDialog(context, latestToday);
+                  } else {
+                    context.push(Routes.checkIn);
+                  }
+                }
+              : null,
+          helper: locationDenied ? 'Location permission required.' : null,
         ),
         const SizedBox(height: 12),
         PrimaryButton(
@@ -355,6 +375,50 @@ class _ActionButtons extends ConsumerWidget {
         ],
       ],
     );
+  }
+
+  void _showAlreadyCheckedInDialog(BuildContext context, TodayAttendance today) {
+    final DateTime checkInTime = today.checkInAt ?? DateTime.now();
+    final String dateStr = _formatIndonesianDateTime(checkInTime);
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: const <Widget>[
+              Icon(Icons.info_outline, color: Colors.blueAccent),
+              SizedBox(width: 8),
+              Text('Informasi Presensi'),
+            ],
+          ),
+          content: Text(
+            'Anda sudah check in hari ini pada tanggal $dateStr.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _formatIndonesianDateTime(DateTime dt) {
+    final months = <String>[
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    final local = dt.toLocal();
+    final day = local.day;
+    final month = months[local.month - 1];
+    final year = local.year;
+    final h = local.hour.toString().padLeft(2, '0');
+    final m = local.minute.toString().padLeft(2, '0');
+    return '$day $month $year jam $h:$m';
   }
 }
 

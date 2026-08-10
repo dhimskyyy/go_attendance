@@ -70,5 +70,7 @@
 	<string>This app needs access to location when open to check your distance to the school geofence.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>This app needs access to location to verify your attendance.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs camera access for face liveness verification during check-in and check-out.</string>
 </dict>
 </plist>

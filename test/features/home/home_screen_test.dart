@@ -215,7 +215,7 @@ void main() {
       expect(find.text('Check out'), findsOneWidget);
     });
 
-    testWidgets('disables check-in when already checked in', (
+    testWidgets('shows already checked in dialog when clicking check-in button if already checked in', (
       WidgetTester tester,
     ) async {
       await pumpHome(
@@ -232,8 +232,11 @@ void main() {
       );
 
       final Finder checkIn = find.widgetWithText(FilledButton, 'Check in');
-      final FilledButton btn = tester.widget<FilledButton>(checkIn);
-      expect(btn.onPressed, isNull);
+      await tester.tap(checkIn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Informasi Presensi'), findsOneWidget);
+      expect(find.textContaining('Anda sudah check in hari ini'), findsOneWidget);
     });
 
     testWidgets('renders error retry when school fetch fails', (

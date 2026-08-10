@@ -53,6 +53,19 @@ class DateTimeUtils {
     final tz.TZDateTime t = toSchoolTime(utc, ianaTimezone);
     return (hour: t.hour, minute: t.minute);
   }
+
+  /// Evaluates whether check-in is allowed (>= startHour in school timezone).
+  static bool isCheckInAllowed(DateTime utc, String ianaTimezone, {int startHour = 6}) {
+    final ({int hour, int minute}) tod = schoolTimeOfDay(utc, ianaTimezone);
+    return tod.hour >= startHour;
+  }
+
+  /// Evaluates whether check-in is late (> 07:15 in school timezone).
+  static bool isCheckInLate(DateTime utc, String ianaTimezone) {
+    final ({int hour, int minute}) tod = schoolTimeOfDay(utc, ianaTimezone);
+    final int minutes = tod.hour * 60 + tod.minute;
+    return minutes > (7 * 60 + 15);
+  }
 }
 
 /// Lightweight value type so we don't pull `flutter/material.dart` into pure

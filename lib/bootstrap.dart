@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:timezone/data/latest.dart' as tz;
 
 import 'app/app.dart';
 import 'app/app_observer.dart';
@@ -36,6 +37,8 @@ Future<void> bootstrap() async {
       ]);
 
       final Env env = Env.fromDartDefine();
+
+      tz.initializeTimeZones();
 
       await Hive.initFlutter();
       await _openHiveBoxes();

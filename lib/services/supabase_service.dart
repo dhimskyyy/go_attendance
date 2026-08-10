@@ -20,7 +20,7 @@ class SupabaseService {
   String? get currentUserId => _client.auth.currentUser?.id;
 
   /// Convenience for RPC calls.
-  Future<PostgrestResponse> rpc(
+  Future<dynamic> rpc(
     String functionName, {
     Map<String, dynamic>? params,
   }) {

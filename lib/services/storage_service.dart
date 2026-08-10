@@ -55,7 +55,8 @@ class SupabaseStorageService implements StorageService {
               contentType: 'image/jpeg',
               upsert: true,
             ),
-          );
+          )
+          .timeout(AppConstants.photoUploadTimeout);
       return path;
     } catch (e) {
       throw StorageUploadException('Failed to upload attendance photo: $e');

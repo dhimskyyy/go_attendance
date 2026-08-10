@@ -71,15 +71,21 @@ class GeolocatorLocationService implements LocationService {
     await ensurePermission();
 
     try {
-      final Position p = await _platform.getCurrentPosition(
-        locationSettings: _settings,
-      );
+      final Position p = await _platform
+          .getCurrentPosition(
+            locationSettings: _settings,
+          )
+          .timeout(const Duration(seconds: 10));
       if (p.isMocked) {
         throw app_exc.MockLocationDetectedException(
           'Mock location detected; please disable mock locations.',
         );
       }
       return _geoPointFromPosition(p);
+    } on TimeoutException {
+      throw app_exc.LocationServiceDisabledException(
+        'Request location timed out. Please check your GPS signal.',
+      );
     } on app_exc.AppException {
       rethrow;
     } catch (e) {
