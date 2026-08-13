@@ -21,7 +21,12 @@ class MainShell extends ConsumerWidget {
 
   static const List<_NavItem> _teacherItems = <_NavItem>[
     _NavItem(Routes.home, Icons.home_outlined, Icons.home, 'Home'),
-    _NavItem(Routes.history, Icons.list_alt_outlined, Icons.list_alt, 'History'),
+    _NavItem(
+      Routes.history,
+      Icons.list_alt_outlined,
+      Icons.list_alt,
+      'History',
+    ),
     _NavItem(
       Routes.notifications,
       Icons.notifications_outlined,
@@ -32,27 +37,49 @@ class MainShell extends ConsumerWidget {
   ];
 
   static const List<_NavItem> _adminItems = <_NavItem>[
-    _NavItem(Routes.adminHome, Icons.dashboard_outlined, Icons.dashboard, 'Home'),
-    _NavItem(Routes.adminToday, Icons.event_available_outlined, Icons.event_available, 'Today'),
-    _NavItem(Routes.adminTeachers, Icons.people_outline, Icons.people, 'Teachers'),
-    _NavItem(Routes.adminRecap, Icons.assessment_outlined, Icons.assessment, 'Recap'),
+    _NavItem(
+      Routes.adminHome,
+      Icons.dashboard_outlined,
+      Icons.dashboard,
+      'Home',
+    ),
+    _NavItem(
+      Routes.adminToday,
+      Icons.event_available_outlined,
+      Icons.event_available,
+      'Today',
+    ),
+    _NavItem(
+      Routes.adminTeachers,
+      Icons.people_outline,
+      Icons.people,
+      'Teachers',
+    ),
+    _NavItem(
+      Routes.adminRecap,
+      Icons.assessment_outlined,
+      Icons.assessment,
+      'Recap',
+    ),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final List<_NavItem> items =
-        role == UserRole.admin ? _adminItems : _teacherItems;
+    final List<_NavItem> items = role == UserRole.admin
+        ? _adminItems
+        : _teacherItems;
     final String location = GoRouterState.of(context).matchedLocation;
 
-    int currentIndex = items.indexWhere((_NavItem i) => location.startsWith(i.path));
+    int currentIndex = items.indexWhere(
+      (_NavItem i) => location.startsWith(i.path),
+    );
     if (currentIndex < 0) currentIndex = 0;
 
     return Scaffold(
       body: child,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
-        onDestinationSelected: (int index) =>
-            context.go(items[index].path),
+        onDestinationSelected: (int index) => context.go(items[index].path),
         destinations: items
             .map(
               (_NavItem i) => NavigationDestination(

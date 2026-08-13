@@ -15,7 +15,10 @@ void main() {
         const AuthException('Invalid login credentials'),
       );
       expect(f, isA<ValidationFailure>());
-      expect((f as ValidationFailure).reason, ValidationReason.invalidCredentials);
+      expect(
+        (f as ValidationFailure).reason,
+        ValidationReason.invalidCredentials,
+      );
     });
 
     test('maps AuthException with email-already-in-use', () {
@@ -84,6 +87,15 @@ void main() {
         PostgrestException(message: 'NO_CHECKIN', code: 'P0001'),
       );
       expect((f as ValidationFailure).reason, ValidationReason.noCheckIn);
+    });
+
+    test('maps PostgrestException OUT_OF_RANGE raise', () {
+      final Failure f = ErrorMapper.toFailure(
+        PostgrestException(message: 'OUT_OF_RANGE', code: 'P0001'),
+      );
+      expect(f, isA<ValidationFailure>());
+      expect((f as ValidationFailure).reason, ValidationReason.outOfRange);
+      expect(f.message, 'Anda berada di luar jangkauan, mohon coba lagi');
     });
 
     test('maps PostgrestException RLS denial', () {

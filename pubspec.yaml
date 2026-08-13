@@ -36,6 +36,9 @@ dependencies:
   google_mlkit_face_detection: ^0.14.0
   camera: ^0.11.0
 
+  # Image picker
+  image_picker: ^1.0.7
+
   # Charts (admin)
   fl_chart: ^0.68.0
 

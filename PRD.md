@@ -230,7 +230,7 @@ This section enumerates each feature. Screen-level detail (components, states, v
 
 **FR-CI-4** Only one check-in per teacher per calendar day (school time). Duplicate attempts are blocked with a clear message.
 
-**FR-CI-5** If GPS distance > allowed radius, the record is still saved with `processing_status = 'failed_location'` and does **not** count as valid attendance; the teacher is notified.
+**FR-CI-5** If GPS distance > **1000m**, check-in is rejected before face verification and rejected again by the server with `OUT_OF_RANGE`. No attendance row is created. The teacher sees: "Anda berada di luar jangkauan, mohon coba lagi".
 
 ### 6.4 Attendance Check-Out
 
@@ -262,7 +262,7 @@ This section enumerates each feature. Screen-level detail (components, states, v
 
 **FR-GPS-2** Distance is computed (Haversine) between the device location and the school.
 
-**FR-GPS-3** Distance ≤ radius → location `valid`. Distance > radius → record saved as `failed_location`, not counted as valid.
+**FR-GPS-3** Distance ≤ 1000m → check-in may proceed. Distance > 1000m → check-in is blocked, face verification is not opened, and the server rejects submission with `OUT_OF_RANGE`; no attendance row is created.
 
 **FR-GPS-4** The app must show live distance and a clear in/out-of-range indicator before submission.
 
@@ -397,14 +397,14 @@ Business rules are the authoritative logic. Where correctness or trust matters, 
 - **BR-11 `late`** — checked in > 07:15, location valid.
 - **BR-12 `checked_out`** — a check-out has been recorded (retains late flag if applicable).
 - **BR-13 `auto_checkout`** — system closed the record at 04:00.
-- **BR-14 `failed_location`** (processing status) — attempt saved but outside radius; **not** counted as valid attendance.
+- **BR-14 `failed_location`** (legacy processing status) — retained only for historical rows; new out-of-range check-ins are rejected with `OUT_OF_RANGE` and no row is created.
 - **BR-15 `absent`** — derived by admin views for teachers with no valid record on a working day.
 
 > `status` (attendance lifecycle) and `processing_status` (validation outcome) are distinct fields. A record can be `late` in status yet `valid` in processing, or saved with `failed_location` processing regardless of time.
 
 ### 7.3 Validation Rules
 
-- **BR-16 Location validity.** `distance_m ≤ school.allowed_radius_m` ⇒ `processing_status = 'valid'`, else `'failed_location'`.
+- **BR-16 Location validity (fail-closed).** `distance_m ≤ 1000` ⇒ check-in may proceed. `distance_m > 1000` ⇒ check-in is rejected with `OUT_OF_RANGE` (no row created). The client gates the same threshold before face verification, and the server re-enforces it in `rpc_submit_check_in`.
 - **BR-17 Face requirement.** No attendance event is accepted without a successful face-detection result and an uploaded face image reference.
 - **BR-18 Duplicate prevention.** At most one check-in per teacher per calendar day; enforced by a unique index on `(teacher_id, attendance_date)`.
 - **BR-19 Daily limit.** One attendance row per teacher per day; check-out updates that row rather than creating a new one.
@@ -422,18 +422,18 @@ Business rules are the authoritative logic. Where correctness or trust matters, 
 ### 7.5 Notification Scheduling Rules
 
 - **BR-27** On successful check-in: emit `attendance_success` (and `late_attendance` if late).
-- **BR-28** On `failed_location`: emit `outside_radius`.
+**BR-28 (legacy)** On historical `failed_location` rows: emit `outside_radius`. New check-ins never reach `failed_location` (see BR-16).
 - **BR-29** After 20:00 without check-out: emit `checkout_reminder` every 15 min until 04:00.
 - **BR-30** On auto check-out: emit `auto_checkout`.
 - **BR-31** Admin broadcasts: `system_announcement`.
 
 ### 7.6 Business Rule Narratives
 
-**Why two status fields.** A common mistake in attendance systems is collapsing "was the teacher on time?" and "was the attendance valid?" into one field. Go Attendance separates the *lifecycle* status (`present` → `late` → `checked_out` → `auto_checkout`) from the *validation* outcome (`valid` / `failed_location`). This lets an administrator answer, independently, "Did this teacher arrive late?" and "Was this attendance recorded from inside the school?" A teacher can be `present` (on time) yet `failed_location` (recorded from outside the geofence), which must not count as valid attendance even though the arrival time was early. Conversely a teacher can be `late` and perfectly `valid`. Keeping these orthogonal avoids ambiguous records and disputes.
+**Why two status fields (legacy note).** A common mistake in attendance systems is collapsing "was the teacher on time?" and "was the attendance valid?" into one field. Go Attendance separates the *lifecycle* status (`present` → `late` → `checked_out` → `auto_checkout`) from the *validation* outcome (`valid` / `failed_location`). With the fail-closed geofence rule (BR-16), new rows are always `valid` in processing and `present`/`late` in status; `failed_location` is retained only for historical audit data.
 
 **Why late attendance is still accepted.** Rejecting a late check-in outright would push teachers to not record attendance at all, destroying the dataset's completeness. Instead the system records the truth — the teacher arrived, but late — and flags it. Completeness beats punishment; the `late` flag preserves the fact for reporting while still crediting presence.
 
-**Why out-of-range attempts are persisted.** If the app silently discarded an out-of-range attempt, a teacher could later claim "the app didn't work." Persisting every attempt with `failed_location` yields an audit trail: administrators can see the attempt happened, where it happened, and why it was not counted. Fail-open on persistence, fail-closed on validity.
+**Why out-of-range attempts are rejected.** With BR-16 (fail-closed geofence), the client gate and the `rpc_submit_check_in` raise `OUT_OF_RANGE` before any row is created, so an out-of-range attempt leaves no attendance record. The teacher is shown "Anda berada di luar jangkauan, mohon coba lagi" and asked to retry from inside the school boundary.
 
 **Why auto check-out exists.** Human forgetfulness is guaranteed. Without a safety net, a single forgotten check-out produces an open-ended record and a meaningless working duration. Auto check-out at 04:00 bounds the record deterministically, marks it distinctly so it is never confused with a genuine check-out, and notifies the teacher so they are aware.
 
@@ -459,7 +459,7 @@ Business rules are the authoritative logic. Where correctness or trust matters, 
 
   processing_status is set independently at check-in:
      in range  → valid
-     out range → failed_location   (row saved, not counted valid)
+     out range → blocked (no row)
 ```
 
 Transitions are one-directional within a day. A record cannot move from `checked_out` back to an open state. `auto_checkout` is reachable only from an open (`present`/`late`) record via the scheduler.
@@ -470,9 +470,9 @@ Transitions are one-directional within a day. A record cannot move from `checked
 |---|---|---|---|
 | < 06:00 | any | any | Blocked (too early) |
 | 06:00–07:15 | yes | yes | `present`, `valid` |
-| 06:00–07:15 | no | yes | `present`, `failed_location` (not valid) |
+| 06:00–07:15 | no | yes | Blocked (`OUT_OF_RANGE`) |
 | > 07:15 | yes | yes | `late`, `valid` |
-| > 07:15 | no | yes | `late`, `failed_location` (not valid) |
+| > 07:15 | no | yes | Blocked (`OUT_OF_RANGE`) |
 | any (≥06:00) | any | no | Blocked (face required) |
 | holiday | any | any | Blocked (configurable) |
 | duplicate today | any | any | Blocked (already checked in) |
@@ -507,8 +507,8 @@ App Open → Splash → (session?)
 Home → tap "Check In"
   → acquire GPS (permission gate)
   → compute distance to school
-      ├─ in range (≤ radius) → proceed
-      └─ out of range → warn; allow "record anyway" → will be failed_location
+      ├─ in range (≤ 1000m) → proceed
+      └─ out of range (> 1000m) → block, show "Anda berada di luar jangkauan, mohon coba lagi"
   → time gate (≥ 06:00?) 
       ├─ before 06:00 → block with message
       └─ ok → Face Verification
@@ -681,7 +681,7 @@ Each screen below specifies **Purpose, Components, Buttons, Inputs, Validation, 
 - **Validation:** time ≥ 06:00; permissions granted; face required next.
 - **Empty/Loading:** "Acquiring location…" spinner.
 - **Success State:** proceeds to Face Verification then Success screen.
-- **Error State:** permission denied → explainer + settings deep link; out-of-range → warning with "record anyway" (→ failed_location).
+- **Error State:** permission denied → explainer + settings deep link; out-of-range → blocking message "Anda berada di luar jangkauan, mohon coba lagi".
 - **Navigation:** → Face Verification → Success → Home.
 - **UX Notes:** Show exact distance and radius; never fabricate in-range.
 
@@ -1234,7 +1234,7 @@ Define a sealed `Failure` hierarchy in `core/error`: `NetworkFailure`, `Permissi
 
 ### 14.9 Testing Strategy
 
-- **Unit tests** for every use case and the status-derivation logic, including boundary times (05:59/06:00, 07:15/07:16, 15:59/16:00) and geofence boundary (radius, radius+1).
+- **Unit tests** for every use case and the status-derivation logic, including boundary times (05:59/06:00, 07:15/07:16, 15:59/16:00) and geofence boundary (1000m allowed, 1001m rejected).
 - **Repository tests** with fake datasources verifying mapping and failure translation.
 - **Widget tests** for each screen's four states (loading/empty/success/error) and for disabled-button rules (check-out < 16:00).
 - **Integration** happy-path check-in/out against a Supabase test project where feasible.
@@ -1300,7 +1300,7 @@ Define a sealed `Failure` hierarchy in `core/error`: `NetworkFailure`, `Permissi
 ## 17. Edge Cases
 
 - **EC-1 GPS unavailable/denied:** block check-in with permission explainer + settings deep link.
-- **EC-2 Out-of-range check-in:** save `failed_location`; notify; do not count as valid.
+- **EC-2 Out-of-range check-in:** reject with `OUT_OF_RANGE`; show "Anda berada di luar jangkauan, mohon coba lagi"; create no attendance row.
 - **EC-3 Mock-location / spoofing:** detect where possible (`geolocator` mocked flag); flag/deny; server re-validates.
 - **EC-4 Clock manipulation:** ignore client time for status; use server time.
 - **EC-5 No face / multiple faces / poor light:** block capture with guidance.
@@ -1368,7 +1368,7 @@ Written in Given/When/Then. Each is testable and maps to functional requirements
 - Given in range and school time > 07:15, When check-in is submitted, Then `status='late'`, `is_late=true`, `processing_status='valid'`, and both `attendance_success` and `late_attendance` notifications are sent.
 
 **AC-CI-4 (Out of range)**
-- Given distance > allowed radius, When the teacher records anyway, Then the row is saved with `processing_status='failed_location'`, it does not count as valid attendance, and an `outside_radius` notification is sent.
+- Given distance > 1000m, When the teacher attempts check-in, Then check-in is rejected with `OUT_OF_RANGE` (UI SnackBar + RPC), no row is created, and the teacher is shown "Anda berada di luar jangkauan, mohon coba lagi".
 
 **AC-CI-5 (Face required)**
 - Given no successful face detection, When the teacher attempts to submit, Then submission is blocked.
@@ -1404,7 +1404,7 @@ Written in Given/When/Then. Each is testable and maps to functional requirements
 - Given distance ≤ radius, When submitting, Then `processing_status='valid'`.
 
 **AC-GPS-2 (Out of range)**
-- Given distance > radius, When submitting, Then `processing_status='failed_location'` and not counted as valid.
+- Given distance > 1000m, When submitting, Then `rpc_submit_check_in` raises `OUT_OF_RANGE` and no row is created.
 
 ### 18.7 History & Detail
 
@@ -1708,7 +1708,7 @@ An implementation order that keeps the app runnable at each step. Each milestone
 - [ ] Login stores tokens in Keychain and routes by role.
 - [ ] Home shows ticking clock, GPS status, live distance, today status, monthly summary.
 - [ ] Check-in blocked before 06:00; present ≤ 07:15; late after; face required; duplicate blocked.
-- [ ] Out-of-range check-in saved as `failed_location`, not counted valid, notifies.
+- [ ] Out-of-range check-in rejected (`OUT_OF_RANGE`); no row, no notification.
 - [ ] Check-out disabled before 16:00; requires same-day check-in; computes duration.
 - [ ] Reminders 20:00→04:00 every 15 min; auto check-out at 04:00 with distinct status.
 - [ ] Server-authoritative time/geofence defeats client manipulation.

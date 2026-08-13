@@ -7,16 +7,15 @@ extension DateTimeX on DateTime {
   }
 
   /// Local time HH:mm.
-  String get hhmm => '${hour.toString().padLeft(2, '0')}:'
+  String get hhmm =>
+      '${hour.toString().padLeft(2, '0')}:'
       '${minute.toString().padLeft(2, '0')}';
 }
 
 extension TimeOfDayX on TimeOfDay {
   int get inMinutes => hour * 60 + minute;
 
-  bool isBeforeOrEqual(TimeOfDay other) =>
-      inMinutes <= other.inMinutes;
+  bool isBeforeOrEqual(TimeOfDay other) => inMinutes <= other.inMinutes;
 
-  bool isAfterOrEqual(TimeOfDay other) =>
-      inMinutes >= other.inMinutes;
+  bool isAfterOrEqual(TimeOfDay other) => inMinutes >= other.inMinutes;
 }

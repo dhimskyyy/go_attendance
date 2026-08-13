@@ -34,10 +34,12 @@ class _MiniMapState extends State<MiniMap> {
   void didUpdateWidget(covariant MiniMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_controller != null) {
-      final LatLng? newLatLng = (widget.userLat != null && widget.userLng != null)
+      final LatLng? newLatLng =
+          (widget.userLat != null && widget.userLng != null)
           ? LatLng(widget.userLat!, widget.userLng!)
           : null;
-      final LatLng? oldLatLng = (oldWidget.userLat != null && oldWidget.userLng != null)
+      final LatLng? oldLatLng =
+          (oldWidget.userLat != null && oldWidget.userLng != null)
           ? LatLng(oldWidget.userLat!, oldWidget.userLng!)
           : null;
 
@@ -56,7 +58,8 @@ class _MiniMapState extends State<MiniMap> {
   @override
   Widget build(BuildContext context) {
     final LatLng schoolLatLng = LatLng(widget.schoolLat, widget.schoolLng);
-    final LatLng? userLatLng = (widget.userLat != null && widget.userLng != null)
+    final LatLng? userLatLng =
+        (widget.userLat != null && widget.userLng != null)
         ? LatLng(widget.userLat!, widget.userLng!)
         : null;
 
@@ -75,7 +78,8 @@ class _MiniMapState extends State<MiniMap> {
               ),
               zoomControlsEnabled: false,
               myLocationButtonEnabled: false,
-              liteModeEnabled: false, // Set to false to allow programmatical camera moves
+              liteModeEnabled:
+                  false, // Set to false to allow programmatical camera moves
               scrollGesturesEnabled: false,
               rotateGesturesEnabled: false,
               tiltGesturesEnabled: false,

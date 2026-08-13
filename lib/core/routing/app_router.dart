@@ -8,10 +8,10 @@ import '../../features/admin/presentation/screens/admin_stats_screen.dart';
 import '../../features/admin/presentation/screens/admin_teachers_screen.dart';
 import '../../features/admin/presentation/screens/admin_today_screen.dart';
 import '../../features/admin/presentation/screens/teacher_detail_screen.dart';
-import '../../features/attendance/presentation/screens/attendance_detail_screen.dart';
+import '../../features/history/presentation/screens/history_screen.dart';
+import '../../features/history/presentation/screens/attendance_detail_screen.dart';
 import '../../features/attendance/presentation/screens/check_in_screen.dart';
 import '../../features/attendance/presentation/screens/check_out_screen.dart';
-import '../../features/attendance/presentation/screens/history_screen.dart';
 import '../../features/face/presentation/screens/face_verification_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
@@ -62,8 +62,7 @@ class GoAttendanceRouter {
         builder: (_, __) => const ForgotPasswordScreen(),
       ),
       ShellRoute(
-        builder: (_, __, Widget child) =>
-            MainShell(child: child),
+        builder: (_, __, Widget child) => MainShell(child: child),
         routes: <RouteBase>[
           GoRoute(
             path: Routes.home,
@@ -106,7 +105,7 @@ class GoAttendanceRouter {
         path: Routes.attendanceDetail,
         name: 'attendance_detail',
         builder: (BuildContext context, GoRouterState state) =>
-            AttendanceDetailScreen(id: state.pathParameters['id']!),
+            AttendanceDetailScreen(attendanceId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: Routes.profileEdit,
@@ -167,7 +166,10 @@ class GoAttendanceRouter {
 /// Allows a Riverpod-driven router to refresh when auth state changes.
 class RouterRefreshNotifier extends ChangeNotifier {
   RouterRefreshNotifier(Ref ref) {
-    ref.listen<UserRole?>(currentRoleProvider, (_, UserRole? __) => notifyListeners());
+    ref.listen<UserRole?>(
+      currentRoleProvider,
+      (_, UserRole? __) => notifyListeners(),
+    );
     ref.listen<AsyncValue<Profile?>>(
       authControllerProvider,
       (_, AsyncValue<Profile?> __) => notifyListeners(),
@@ -176,13 +178,11 @@ class RouterRefreshNotifier extends ChangeNotifier {
 }
 
 /// Exposes the resolved [UserRole] for router guards. Null = signed out.
-final Provider<UserRole?> currentRoleProvider = Provider<UserRole?>(
-  (Ref ref) {
-    final AsyncValue<Profile?> auth = ref.watch(authControllerProvider);
-    final Profile? profile = auth.valueOrNull;
-    return profile?.role;
-  },
-);
+final Provider<UserRole?> currentRoleProvider = Provider<UserRole?>((Ref ref) {
+  final AsyncValue<Profile?> auth = ref.watch(authControllerProvider);
+  final Profile? profile = auth.valueOrNull;
+  return profile?.role;
+});
 
 final Provider<GoAttendanceRouter> routerProvider =
     Provider<GoAttendanceRouter>((Ref ref) => GoAttendanceRouter(ref));

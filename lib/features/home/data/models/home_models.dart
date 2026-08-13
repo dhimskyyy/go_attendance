@@ -77,6 +77,7 @@ class TodayAttendanceModel {
     this.checkInAt,
     this.checkOutAt,
     required this.status,
+    this.isLate = false,
     required this.processingStatus,
     this.distanceM,
     this.workingDurationMin,
@@ -87,6 +88,7 @@ class TodayAttendanceModel {
   final DateTime? checkInAt;
   final DateTime? checkOutAt;
   final AttendanceStatus status;
+  final bool isLate;
   final ProcessingStatus processingStatus;
   final int? distanceM;
   final int? workingDurationMin;
@@ -105,6 +107,7 @@ class TodayAttendanceModel {
       status: AttendanceStatus.fromWire(
         (json['status'] as String?) ?? 'present',
       ),
+      isLate: (json['is_late'] as bool?) ?? false,
       processingStatus: ProcessingStatus.fromWire(
         (json['processing_status'] as String?) ?? 'valid',
       ),
@@ -119,6 +122,7 @@ class TodayAttendanceModel {
     if (checkInAt != null) 'check_in_at': checkInAt!.toIso8601String(),
     if (checkOutAt != null) 'check_out_at': checkOutAt!.toIso8601String(),
     'status': status.wire,
+    'is_late': isLate,
     'processing_status': processingStatus.wire,
     if (distanceM != null) 'distance_m': distanceM,
     if (workingDurationMin != null) 'working_duration_min': workingDurationMin,
@@ -130,6 +134,7 @@ class TodayAttendanceModel {
     checkInAt: checkInAt,
     checkOutAt: checkOutAt,
     status: status,
+    isLate: isLate,
     processingStatus: processingStatus,
     distanceM: distanceM,
     workingDurationMin: workingDurationMin,
@@ -142,6 +147,7 @@ class TodayAttendanceModel {
         checkInAt: t.checkInAt,
         checkOutAt: t.checkOutAt,
         status: t.status,
+        isLate: t.isLate,
         processingStatus: t.processingStatus,
         distanceM: t.distanceM,
         workingDurationMin: t.workingDurationMin,

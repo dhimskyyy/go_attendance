@@ -10,9 +10,9 @@ abstract interface class AttendanceDataSource {
   });
 
   Future<AttendanceModel> submitCheckOut({
+    required String attendanceId,
     required double lat,
     required double lng,
-    required int distance,
     required String photoUrl,
   });
 }
@@ -45,17 +45,17 @@ class AttendanceRemoteDataSource implements AttendanceDataSource {
 
   @override
   Future<AttendanceModel> submitCheckOut({
+    required String attendanceId,
     required double lat,
     required double lng,
-    required int distance,
     required String photoUrl,
   }) async {
     final response = await _supabase.rpc(
       'rpc_submit_check_out',
       params: <String, dynamic>{
+        'p_attendance_id': attendanceId,
         'p_lat': lat,
         'p_lng': lng,
-        'p_distance': distance,
         'p_photo_url': photoUrl,
       },
     );

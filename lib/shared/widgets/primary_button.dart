@@ -45,18 +45,18 @@ class PrimaryButton extends StatelessWidget {
                     ),
                   )
                 : success
-                    ? const Icon(Icons.check_circle_outline)
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          if (icon != null) ...<Widget>[
-                            Icon(icon, size: 18),
-                            const SizedBox(width: AppSpacing.xs),
-                          ],
-                          Text(label),
-                        ],
-                      ),
+                ? const Icon(Icons.check_circle_outline)
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (icon != null) ...<Widget>[
+                        Icon(icon, size: 18),
+                        const SizedBox(width: AppSpacing.xs),
+                      ],
+                      Text(label),
+                    ],
+                  ),
           ),
         ),
         if (helper != null) ...<Widget>[

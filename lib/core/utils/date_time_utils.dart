@@ -55,9 +55,25 @@ class DateTimeUtils {
   }
 
   /// Evaluates whether check-in is allowed (>= startHour in school timezone).
-  static bool isCheckInAllowed(DateTime utc, String ianaTimezone, {int startHour = 6}) {
+  static bool isCheckInAllowed(
+    DateTime utc,
+    String ianaTimezone, {
+    int startHour = 6,
+  }) {
     final ({int hour, int minute}) tod = schoolTimeOfDay(utc, ianaTimezone);
     return tod.hour >= startHour;
+  }
+
+  /// Evaluates whether check-out is allowed (>= 16:00 in school timezone,
+  /// unless [startHour] override). Mirrors DB gate `checkout_start` (BR-4).
+  static bool isCheckOutAllowed(
+    DateTime utc,
+    String ianaTimezone, {
+    int startHour = 16,
+  }) {
+    final ({int hour, int minute}) tod = schoolTimeOfDay(utc, ianaTimezone);
+    final int minutes = tod.hour * 60 + tod.minute;
+    return minutes >= startHour * 60;
   }
 
   /// Evaluates whether check-in is late (> 07:15 in school timezone).

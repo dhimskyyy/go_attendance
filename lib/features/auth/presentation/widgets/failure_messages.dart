@@ -36,7 +36,9 @@ class FailureMessages {
     if (failure is CacheFailure) {
       return 'Local cache error.';
     }
-    return failure.message.isNotEmpty ? failure.message : 'Something went wrong.';
+    return failure.message.isNotEmpty
+        ? failure.message
+        : 'Something went wrong.';
   }
 }
 

@@ -49,9 +49,8 @@ final Provider<CacheService> cacheServiceProvider = Provider<CacheService>(
 );
 
 /// Convenience facade for the today-attendance box.
-final Provider<CacheService> todayAttendanceCacheProvider = Provider<CacheService>(
-  (Ref ref) => ref.watch(cacheServiceProvider),
-);
+final Provider<CacheService> todayAttendanceCacheProvider =
+    Provider<CacheService>((Ref ref) => ref.watch(cacheServiceProvider));
 
 /// Convenience facade for the profile box.
 final Provider<CacheService> profileCacheProvider = Provider<CacheService>(

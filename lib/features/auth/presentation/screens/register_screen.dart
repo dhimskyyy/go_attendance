@@ -54,9 +54,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       schoolId: _selectedSchoolId,
     );
     if (validationError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(validationError)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(validationError)));
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -70,9 +70,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       schoolId: _selectedSchoolId!,
     );
 
-    await ref
-        .read(authControllerProvider.notifier)
-        .register(input);
+    await ref.read(authControllerProvider.notifier).register(input);
 
     if (!mounted) return;
     final AsyncValue<dynamic> result = ref.read(authControllerProvider);
@@ -94,9 +92,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final bool isLoading = authState.isLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Create teacher account'),
-      ),
+      appBar: AppBar(title: const Text('Create teacher account')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -112,9 +108,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     labelText: 'Full name',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
-                  validator: (String? v) => Validators.isNonEmpty(v)
-                      ? null
-                      : 'Full name is required',
+                  validator: (String? v) =>
+                      Validators.isNonEmpty(v) ? null : 'Full name is required',
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -175,7 +170,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   validator: (String? v) {
                     if (!Validators.isNonEmpty(v)) return 'NIP is required';
-                    if (!Validators.isValidNip(v!)) return 'NIP must be numeric';
+                    if (!Validators.isValidNip(v!)) {
+                      return 'NIP must be numeric';
+                    }
                     return null;
                   },
                 ),
@@ -218,8 +215,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   children: <Widget>[
                     const Text('Already have an account?'),
                     TextButton(
-                      onPressed:
-                          isLoading ? null : () => context.pop(),
+                      onPressed: isLoading ? null : () => context.pop(),
                       child: const Text('Login'),
                     ),
                   ],
@@ -247,8 +243,9 @@ class _SchoolDropdown extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<SchoolOption>> schools =
-        ref.watch(schoolsProvider(''));
+    final AsyncValue<List<SchoolOption>> schools = ref.watch(
+      schoolsProvider(''),
+    );
 
     return schools.when(
       loading: () => InputDecorator(
@@ -288,10 +285,8 @@ class _SchoolDropdown extends ConsumerWidget {
           ),
           items: list
               .map(
-                (SchoolOption s) => DropdownMenuItem<String>(
-                  value: s.id,
-                  child: Text(s.name),
-                ),
+                (SchoolOption s) =>
+                    DropdownMenuItem<String>(value: s.id, child: Text(s.name)),
               )
               .toList(growable: false),
           validator: (String? v) =>

@@ -44,16 +44,17 @@ abstract interface class FaceService {
 
 class MlKitFaceService implements FaceService {
   MlKitFaceService({FaceDetector? detector, FaceDetectionConfig? config})
-      : _config = config ?? const FaceDetectionConfig(),
-        _detector = detector ??
-            FaceDetector(
-              options: FaceDetectorOptions(
-                enableClassification: true,
-                enableTracking: true,
-                performanceMode: FaceDetectorMode.accurate,
-                minFaceSize: 0.15,
-              ),
-            );
+    : _config = config ?? const FaceDetectionConfig(),
+      _detector =
+          detector ??
+          FaceDetector(
+            options: FaceDetectorOptions(
+              enableClassification: true,
+              enableTracking: true,
+              performanceMode: FaceDetectorMode.accurate,
+              minFaceSize: 0.15,
+            ),
+          );
 
   FaceDetector? _detector;
   final FaceDetectionConfig _config;
@@ -111,14 +112,13 @@ class MlKitFaceService implements FaceService {
       );
       // Fail-open: Let them pass but log it. The real photo is uploaded to Supabase
       // so admins can verify manually.
-      return FaceResult(
-        passed: true,
-        jpegBytes: bytes,
-        detectedFaces: 0,
-      );
+      return FaceResult(passed: true, jpegBytes: bytes, detectedFaces: 0);
     }
     if (faces.length > 1) {
-      AppLogger.warn('face_service', 'Failure: multiple faces (${faces.length})');
+      AppLogger.warn(
+        'face_service',
+        'Failure: multiple faces (${faces.length})',
+      );
       return FaceResult(
         passed: false,
         jpegBytes: bytes,
@@ -136,9 +136,9 @@ class MlKitFaceService implements FaceService {
     AppLogger.info(
       'face_service',
       'yaw=$headEulerAngleY z=$headEulerAngleZ '
-      'smile=$smileProb leftEye=$leftEye rightEye=$rightEye '
-      'thresholds: rot<=${cfg.maxRotationDegrees} '
-      'smile>=${cfg.minSmileProbability} eye>=${cfg.minEyesOpenProbability}',
+          'smile=$smileProb leftEye=$leftEye rightEye=$rightEye '
+          'thresholds: rot<=${cfg.maxRotationDegrees} '
+          'smile>=${cfg.minSmileProbability} eye>=${cfg.minEyesOpenProbability}',
     );
 
     // 1. Verify face rotation (yaw/pitch <= 35 deg for relaxed testing)
@@ -163,7 +163,8 @@ class MlKitFaceService implements FaceService {
         passed: false,
         jpegBytes: bytes,
         detectedFaces: 1,
-        reason: 'Mohon tersenyum saat mengambil foto untuk verifikasi liveness.',
+        reason:
+            'Mohon tersenyum saat mengambil foto untuk verifikasi liveness.',
       );
     }
 
@@ -183,18 +184,14 @@ class MlKitFaceService implements FaceService {
     }
 
     AppLogger.info('face_service', 'Liveness passed');
-    return FaceResult(
-      passed: true,
-      jpegBytes: bytes,
-      detectedFaces: 1,
-    );
+    return FaceResult(passed: true, jpegBytes: bytes, detectedFaces: 1);
   }
 }
 
-final Provider<FaceService> faceServiceProvider = Provider<FaceService>(
-  (Ref ref) {
-    final service = MlKitFaceService();
-    ref.onDispose(service.dispose);
-    return service;
-  },
-);
+final Provider<FaceService> faceServiceProvider = Provider<FaceService>((
+  Ref ref,
+) {
+  final service = MlKitFaceService();
+  ref.onDispose(service.dispose);
+  return service;
+});

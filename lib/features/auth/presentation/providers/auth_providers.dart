@@ -14,8 +14,8 @@ final AsyncNotifierProvider<AuthController, Profile?> authControllerProvider =
 /// Resolved user profile (or null when signed out).
 final Provider<AsyncValue<Profile?>> currentProfileProvider =
     Provider<AsyncValue<Profile?>>(
-  (Ref ref) => ref.watch(authControllerProvider),
-);
+      (Ref ref) => ref.watch(authControllerProvider),
+    );
 
 /// Convenience selector for the current profile (sync read of AsyncValue).
 final Provider<Profile?> currentProfileSelectorProvider = Provider<Profile?>(
@@ -36,15 +36,12 @@ class AuthController extends AsyncNotifier<Profile?> {
         NetworkFailure('Session restore timed out.'),
       ),
     );
-    return result.fold(
-      (failure) {
-        if (failure is NetworkFailure) {
-          throw failure;
-        }
-        return null;
-      },
-      (profile) => profile,
-    );
+    return result.fold((failure) {
+      if (failure is NetworkFailure) {
+        throw failure;
+      }
+      return null;
+    }, (profile) => profile);
   }
 
   Future<void> signIn(String email, String password) async {
@@ -52,10 +49,8 @@ class AuthController extends AsyncNotifier<Profile?> {
     state = const AsyncValue<Profile?>.loading();
     final result = await signIn(email, password);
     result.fold(
-      (failure) => state = AsyncValue<Profile?>.error(
-        failure,
-        StackTrace.current,
-      ),
+      (failure) =>
+          state = AsyncValue<Profile?>.error(failure, StackTrace.current),
       (profile) => state = AsyncValue<Profile?>.data(profile),
     );
   }
@@ -65,10 +60,8 @@ class AuthController extends AsyncNotifier<Profile?> {
     state = const AsyncValue<Profile?>.loading();
     final result = await register(input);
     result.fold(
-      (failure) => state = AsyncValue<Profile?>.error(
-        failure,
-        StackTrace.current,
-      ),
+      (failure) =>
+          state = AsyncValue<Profile?>.error(failure, StackTrace.current),
       (_) {
         // Registration succeeded — keep state as null until email is verified
         // and user signs in. The UI will navigate to a "verify your email"

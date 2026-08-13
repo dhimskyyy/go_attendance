@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// in `lib/services/`. DataSources call these methods; nothing else does.
 class SupabaseService {
   SupabaseService({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
@@ -20,10 +20,7 @@ class SupabaseService {
   String? get currentUserId => _client.auth.currentUser?.id;
 
   /// Convenience for RPC calls.
-  Future<dynamic> rpc(
-    String functionName, {
-    Map<String, dynamic>? params,
-  }) {
+  Future<dynamic> rpc(String functionName, {Map<String, dynamic>? params}) {
     return _client.rpc(functionName, params: params);
   }
 

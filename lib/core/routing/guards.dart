@@ -40,7 +40,8 @@ class RouteGuards {
     }
 
     final bool inAdminSpace = location.startsWith('/admin');
-    final bool onPublicAuthRoute = _publicRoutes.contains(location) || location == Routes.splash;
+    final bool onPublicAuthRoute =
+        _publicRoutes.contains(location) || location == Routes.splash;
 
     // Already signed in: don't sit on splash/login/register/forgot.
     if (onPublicAuthRoute) {

@@ -4,6 +4,7 @@ import '../../../../services/cache_service.dart';
 import '../../../../services/supabase_service.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../../domain/usecases/submit_check_in.dart';
+import '../../domain/usecases/submit_check_out.dart';
 import '../datasources/attendance_remote_datasource.dart';
 import '../repositories/attendance_repository_impl.dart';
 
@@ -25,4 +26,9 @@ final Provider<AttendanceRepository> attendanceRepositoryProvider =
 final Provider<SubmitCheckIn> submitCheckInUseCaseProvider =
     Provider<SubmitCheckIn>(
       (Ref ref) => SubmitCheckIn(ref.watch(attendanceRepositoryProvider)),
+    );
+
+final Provider<SubmitCheckOut> submitCheckOutUseCaseProvider =
+    Provider<SubmitCheckOut>(
+      (Ref ref) => SubmitCheckOut(ref.watch(attendanceRepositoryProvider)),
     );

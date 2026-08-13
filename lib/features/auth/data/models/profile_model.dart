@@ -46,48 +46,48 @@ class ProfileModel {
   }
 
   Map<String, dynamic> toInsertJson() => <String, dynamic>{
-        'id': id,
-        'school_id': schoolId,
-        'role': role,
-        'full_name': fullName,
-        'email': email,
-        if (nip != null) 'nip': nip,
-        if (phone != null) 'phone': phone,
-        if (position != null) 'position': position,
-        if (avatarUrl != null) 'avatar_url': avatarUrl,
-        'is_active': isActive,
-      };
+    'id': id,
+    'school_id': schoolId,
+    'role': role,
+    'full_name': fullName,
+    'email': email,
+    if (nip != null) 'nip': nip,
+    if (phone != null) 'phone': phone,
+    if (position != null) 'position': position,
+    if (avatarUrl != null) 'avatar_url': avatarUrl,
+    'is_active': isActive,
+  };
 
   Map<String, dynamic> toUpdateJson() => <String, dynamic>{
-        if (fullName.isNotEmpty) 'full_name': fullName,
-        if (phone != null) 'phone': phone,
-        if (position != null) 'position': position,
-        if (avatarUrl != null) 'avatar_url': avatarUrl,
-      };
+    if (fullName.isNotEmpty) 'full_name': fullName,
+    if (phone != null) 'phone': phone,
+    if (position != null) 'position': position,
+    if (avatarUrl != null) 'avatar_url': avatarUrl,
+  };
 
   Profile toEntity() => Profile(
-        id: id,
-        schoolId: schoolId,
-        role: UserRole.fromWire(role),
-        fullName: fullName,
-        email: email,
-        nip: nip,
-        phone: phone,
-        position: position,
-        avatarUrl: avatarUrl,
-        isActive: isActive,
-      );
+    id: id,
+    schoolId: schoolId,
+    role: UserRole.fromWire(role),
+    fullName: fullName,
+    email: email,
+    nip: nip,
+    phone: phone,
+    position: position,
+    avatarUrl: avatarUrl,
+    isActive: isActive,
+  );
 
   factory ProfileModel.fromEntity(Profile p) => ProfileModel(
-        id: p.id,
-        schoolId: p.schoolId,
-        role: p.role.wire,
-        fullName: p.fullName,
-        email: p.email,
-        nip: p.nip,
-        phone: p.phone,
-        position: p.position,
-        avatarUrl: p.avatarUrl,
-        isActive: p.isActive,
-      );
+    id: p.id,
+    schoolId: p.schoolId,
+    role: p.role.wire,
+    fullName: p.fullName,
+    email: p.email,
+    nip: p.nip,
+    phone: p.phone,
+    position: p.position,
+    avatarUrl: p.avatarUrl,
+    isActive: p.isActive,
+  );
 }

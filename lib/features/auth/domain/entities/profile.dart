@@ -71,15 +71,15 @@ class Profile {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        schoolId,
-        role,
-        fullName,
-        email,
-        nip,
-        phone,
-        position,
-        avatarUrl,
-        isActive,
-      );
+    id,
+    schoolId,
+    role,
+    fullName,
+    email,
+    nip,
+    phone,
+    position,
+    avatarUrl,
+    isActive,
+  );
 }

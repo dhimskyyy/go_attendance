@@ -73,10 +73,10 @@ class FakeAuthRepository implements AuthRepository {
 
 /// Sample profile used in tests.
 Profile sampleProfile({UserRole role = UserRole.teacher}) => Profile(
-      id: 'user-1',
-      schoolId: 'school-1',
-      role: role,
-      fullName: 'Sari Test',
-      email: 'sari@example.com',
-      nip: '12345',
-    );
+  id: 'user-1',
+  schoolId: 'school-1',
+  role: role,
+  fullName: 'Sari Test',
+  email: 'sari@example.com',
+  nip: '12345',
+);

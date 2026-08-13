@@ -10,23 +10,21 @@ import '../../domain/usecases/auth_usecases.dart';
 /// Infrastructure provider for the Supabase facade.
 final Provider<AuthRemoteDataSource> authRemoteDataSourceProvider =
     Provider<AuthRemoteDataSource>(
-  (Ref ref) => AuthRemoteDataSource(
-    supabase: ref.watch(supabaseServiceProvider),
-    secureStorage: ref.watch(secureStorageServiceProvider),
-  ),
-);
+      (Ref ref) => AuthRemoteDataSource(
+        supabase: ref.watch(supabaseServiceProvider),
+        secureStorage: ref.watch(secureStorageServiceProvider),
+      ),
+    );
 
 /// Concrete repository exposed as the abstract interface.
 final Provider<AuthRepository> authRepositoryProvider =
-    Provider<AuthRepository>(
-  (Ref ref) {
-    final AuthRepositoryImpl impl = AuthRepositoryImpl(
-      remote: ref.watch(authRemoteDataSourceProvider),
-    );
-    ref.onDispose(impl.dispose);
-    return impl;
-  },
-);
+    Provider<AuthRepository>((Ref ref) {
+      final AuthRepositoryImpl impl = AuthRepositoryImpl(
+        remote: ref.watch(authRemoteDataSourceProvider),
+      );
+      ref.onDispose(impl.dispose);
+      return impl;
+    });
 
 /// Use case providers wired to the repository.
 final Provider<SignIn> signInUseCaseProvider = Provider<SignIn>(
@@ -37,12 +35,12 @@ final Provider<Register> registerUseCaseProvider = Provider<Register>(
 );
 final Provider<ForgotPassword> forgotPasswordUseCaseProvider =
     Provider<ForgotPassword>(
-  (Ref ref) => ForgotPassword(ref.watch(authRepositoryProvider)),
-);
+      (Ref ref) => ForgotPassword(ref.watch(authRepositoryProvider)),
+    );
 final Provider<RestoreSession> restoreSessionUseCaseProvider =
     Provider<RestoreSession>(
-  (Ref ref) => RestoreSession(ref.watch(authRepositoryProvider)),
-);
+      (Ref ref) => RestoreSession(ref.watch(authRepositoryProvider)),
+    );
 final Provider<SignOut> signOutUseCaseProvider = Provider<SignOut>(
   (Ref ref) => SignOut(ref.watch(authRepositoryProvider)),
 );

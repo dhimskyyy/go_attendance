@@ -37,6 +37,7 @@ class AppConstants {
   static const String todayAttendanceBox = 'today_attendance';
   static const String profileBox = 'profile';
   static const String settingsBox = 'settings';
+  static const String historyBox = 'history';
 
   /// `flutter_secure_storage` keys for token mirroring.
   static const String secureRefreshTokenKey = 'supabase_refresh_token';

@@ -6,8 +6,6 @@ class AdminRecapScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Recap — coming in M7')),
-    );
+    return const Scaffold(body: Center(child: Text('Recap — coming in M7')));
   }
 }

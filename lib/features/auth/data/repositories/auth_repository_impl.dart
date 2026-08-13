@@ -17,8 +17,7 @@ import '../models/profile_model.dart';
 /// 2. Map every SDK exception to a typed [Failure] via [ErrorMapper].
 /// 3. Stream the resolved profile via [authChanges].
 class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl({required AuthRemoteDataSource remote})
-      : _remote = remote;
+  AuthRepositoryImpl({required AuthRemoteDataSource remote}) : _remote = remote;
 
   final AuthRemoteDataSource _remote;
   StreamController<Profile?>? _controller;

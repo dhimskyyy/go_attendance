@@ -18,13 +18,14 @@ abstract interface class SecureStorageService {
 
 class FlutterSecureStorageService implements SecureStorageService {
   FlutterSecureStorageService([FlutterSecureStorage? storage])
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.first_unlock,
-              ),
-              aOptions: AndroidOptions(encryptedSharedPreferences: true),
-            );
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            iOptions: IOSOptions(
+              accessibility: KeychainAccessibility.first_unlock,
+            ),
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          );
 
   final FlutterSecureStorage _storage;
 
@@ -63,6 +64,4 @@ class FlutterSecureStorageService implements SecureStorageService {
 }
 
 final Provider<SecureStorageService> secureStorageServiceProvider =
-    Provider<SecureStorageService>(
-  (Ref ref) => FlutterSecureStorageService(),
-);
+    Provider<SecureStorageService>((Ref ref) => FlutterSecureStorageService());

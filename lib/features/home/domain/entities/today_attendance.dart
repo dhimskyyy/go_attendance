@@ -9,6 +9,7 @@ class TodayAttendance {
     this.checkInAt,
     this.checkOutAt,
     required this.status,
+    this.isLate = false,
     required this.processingStatus,
     this.distanceM,
     this.workingDurationMin,
@@ -19,6 +20,7 @@ class TodayAttendance {
   final DateTime? checkInAt;
   final DateTime? checkOutAt;
   final AttendanceStatus status;
+  final bool isLate;
   final ProcessingStatus processingStatus;
   final int? distanceM;
   final int? workingDurationMin;
@@ -35,6 +37,7 @@ class TodayAttendance {
           other.checkInAt == checkInAt &&
           other.checkOutAt == checkOutAt &&
           other.status == status &&
+          other.isLate == isLate &&
           other.processingStatus == processingStatus &&
           other.distanceM == distanceM &&
           other.workingDurationMin == workingDurationMin &&
@@ -46,6 +49,7 @@ class TodayAttendance {
     checkInAt,
     checkOutAt,
     status,
+    isLate,
     processingStatus,
     distanceM,
     workingDurationMin,

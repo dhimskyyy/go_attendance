@@ -50,7 +50,8 @@ class HomeScreen extends ConsumerWidget {
           if (profile != null) {
             final cache = ref.read(cacheServiceProvider);
             final now = DateTime.now();
-            final String key = '${profile.id}_${now.year}-${now.month}-${now.day}';
+            final String key =
+                '${profile.id}_${now.year}-${now.month}-${now.day}';
             await cache.remove('today_attendance', key);
           }
           ref.invalidate(schoolProvider);
@@ -348,7 +349,9 @@ class _ActionButtons extends ConsumerWidget {
           loading: isTodayLoading,
           onPressed: enableCheckIn
               ? () {
-                  final latestToday = ref.read(todayAttendanceProvider).valueOrNull;
+                  final latestToday = ref
+                      .read(todayAttendanceProvider)
+                      .valueOrNull;
                   final latestHasCheckedIn = latestToday?.hasCheckedIn ?? false;
 
                   if (latestHasCheckedIn && latestToday != null) {
@@ -377,7 +380,10 @@ class _ActionButtons extends ConsumerWidget {
     );
   }
 
-  void _showAlreadyCheckedInDialog(BuildContext context, TodayAttendance today) {
+  void _showAlreadyCheckedInDialog(
+    BuildContext context,
+    TodayAttendance today,
+  ) {
     final DateTime checkInTime = today.checkInAt ?? DateTime.now();
     final String dateStr = _formatIndonesianDateTime(checkInTime);
 
@@ -393,9 +399,7 @@ class _ActionButtons extends ConsumerWidget {
               Text('Informasi Presensi'),
             ],
           ),
-          content: Text(
-            'Anda sudah check in hari ini pada tanggal $dateStr.',
-          ),
+          content: Text('Anda sudah check in hari ini pada tanggal $dateStr.'),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -409,8 +413,18 @@ class _ActionButtons extends ConsumerWidget {
 
   String _formatIndonesianDateTime(DateTime dt) {
     final months = <String>[
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
     ];
     final local = dt.toLocal();
     final day = local.day;

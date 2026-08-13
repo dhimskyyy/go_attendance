@@ -61,15 +61,21 @@ class ErrorMapper {
   static Failure _mapRaiseException(String msg) {
     // Check the most specific tokens first — 'CHECKOUT_TOO_EARLY' contains
     // the substring 'TOO_EARLY', so order matters.
+    if (msg.contains('OUT_OF_RANGE')) {
+      return const ValidationFailure(
+        'Anda berada di luar jangkauan, mohon coba lagi',
+        ValidationReason.outOfRange,
+      );
+    }
     if (msg.contains('CHECKOUT_TOO_EARLY')) {
       return const ValidationFailure(
-        'Check-out is available from 16:00.',
+        'Presensi pulang baru dapat dilakukan mulai pukul 16:00.',
         ValidationReason.tooLate,
       );
     }
     if (msg.contains('NO_CHECKIN')) {
       return const ValidationFailure(
-        'You have not checked in today.',
+        'Anda belum melakukan presensi masuk hari ini.',
         ValidationReason.noCheckIn,
       );
     }
@@ -92,24 +98,23 @@ class ErrorMapper {
       );
     }
     if (msg.contains('TOO_LATE')) {
-      return const ValidationFailure(
-        'Too late.',
-        ValidationReason.tooLate,
-      );
+      return const ValidationFailure('Too late.', ValidationReason.tooLate);
     }
     return ServerFailure(msg);
   }
 
   static Failure _mapAuth(AuthException e) {
     final String msg = e.message.toLowerCase();
-    if (msg.contains('invalid') || msg.contains('credentials') ||
+    if (msg.contains('invalid') ||
+        msg.contains('credentials') ||
         msg.contains('invalid login')) {
       return const ValidationFailure(
         'Invalid email or password.',
         ValidationReason.invalidCredentials,
       );
     }
-    if (msg.contains('already') || msg.contains('registered') ||
+    if (msg.contains('already') ||
+        msg.contains('registered') ||
         msg.contains('user already')) {
       return const ValidationFailure(
         'This email is already registered.',

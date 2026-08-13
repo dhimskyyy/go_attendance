@@ -21,10 +21,8 @@ class _StubDataSource implements HomeDataSource {
   final TodayAttendanceModel? today;
   final List<TodayAttendanceModel> monthly;
 
-  _StubDataSource({
-    required this.school,
-    this.today,
-  }) : monthly = const <TodayAttendanceModel>[];
+  _StubDataSource({required this.school, this.today})
+    : monthly = const <TodayAttendanceModel>[];
 
   @override
   Future<SchoolModel> fetchSchool(String schoolId) async => school;
@@ -215,29 +213,33 @@ void main() {
       expect(find.text('Check out'), findsOneWidget);
     });
 
-    testWidgets('shows already checked in dialog when clicking check-in button if already checked in', (
-      WidgetTester tester,
-    ) async {
-      await pumpHome(
-        tester,
-        dataSource: _StubDataSource(
-          school: sampleSchool,
-          today: TodayAttendanceModel(
-            attendanceDate: DateTime.now(),
-            checkInAt: DateTime.now().subtract(const Duration(hours: 2)),
-            status: AttendanceStatus.present,
-            processingStatus: ProcessingStatus.valid,
+    testWidgets(
+      'shows already checked in dialog when clicking check-in button if already checked in',
+      (WidgetTester tester) async {
+        await pumpHome(
+          tester,
+          dataSource: _StubDataSource(
+            school: sampleSchool,
+            today: TodayAttendanceModel(
+              attendanceDate: DateTime.now(),
+              checkInAt: DateTime.now().subtract(const Duration(hours: 2)),
+              status: AttendanceStatus.present,
+              processingStatus: ProcessingStatus.valid,
+            ),
           ),
-        ),
-      );
+        );
 
-      final Finder checkIn = find.widgetWithText(FilledButton, 'Check in');
-      await tester.tap(checkIn);
-      await tester.pumpAndSettle();
+        final Finder checkIn = find.widgetWithText(FilledButton, 'Check in');
+        await tester.tap(checkIn);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Informasi Presensi'), findsOneWidget);
-      expect(find.textContaining('Anda sudah check in hari ini'), findsOneWidget);
-    });
+        expect(find.text('Informasi Presensi'), findsOneWidget);
+        expect(
+          find.textContaining('Anda sudah check in hari ini'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('renders error retry when school fetch fails', (
       WidgetTester tester,

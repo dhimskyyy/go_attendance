@@ -27,10 +27,10 @@ class Env {
 
   factory Env.fromDartDefine() {
     const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-    const String supabaseAnonKey =
-        String.fromEnvironment('SUPABASE_ANON_KEY');
-    const String googleMapsApiKey =
-        String.fromEnvironment('GOOGLE_MAPS_API_KEY');
+    const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+    const String googleMapsApiKey = String.fromEnvironment(
+      'GOOGLE_MAPS_API_KEY',
+    );
     const String environment = String.fromEnvironment(
       'ENVIRONMENT',
       defaultValue: 'development',
@@ -63,12 +63,8 @@ class Env {
           other.environment == environment;
 
   @override
-  int get hashCode => Object.hash(
-        supabaseUrl,
-        supabaseAnonKey,
-        googleMapsApiKey,
-        environment,
-      );
+  int get hashCode =>
+      Object.hash(supabaseUrl, supabaseAnonKey, googleMapsApiKey, environment);
 }
 
 /// Overridden in `bootstrap()` with the value read from `--dart-define`.

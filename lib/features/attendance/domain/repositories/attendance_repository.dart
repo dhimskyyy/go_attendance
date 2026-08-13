@@ -12,9 +12,9 @@ abstract interface class AttendanceRepository {
   });
 
   Future<Either<Failure, Attendance>> submitCheckOut({
+    required String attendanceId,
     required double lat,
     required double lng,
-    required int distance,
     required String photoUrl,
   });
 }

@@ -124,6 +124,38 @@ void main() {
       expect(find.text('Confirm Geofence Location'), findsOneWidget);
       expect(find.text('Proceed to Face Verification'), findsOneWidget);
     });
+
+    testWidgets('rejects out-of-range check-in before face verification', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            schoolProvider.overrideWith((ref) => sampleSchool),
+            locationStreamProvider.overrideWith(
+              (_) => Stream<GeoPoint>.value(
+                const GeoPoint(lat: -6.25, lng: 106.816666),
+              ),
+            ),
+            showMapProvider.overrideWithValue(false),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const CheckInScreen(),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Proceed to Face Verification'));
+      await tester.pump();
+
+      expect(
+        find.text('Anda berada di luar jangkauan, mohon coba lagi'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('FaceVerificationScreen Widgets', () {
@@ -155,7 +187,10 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('Posisikan wajah Anda di tengah bingkai dan tersenyumlah.'), findsOneWidget);
+      expect(
+        find.text('Posisikan wajah Anda di tengah bingkai dan tersenyumlah.'),
+        findsOneWidget,
+      );
       expect(find.text('Ambil Foto & Verifikasi'), findsOneWidget);
     });
   });

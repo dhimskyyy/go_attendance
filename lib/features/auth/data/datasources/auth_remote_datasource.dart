@@ -14,8 +14,8 @@ class AuthRemoteDataSource {
   AuthRemoteDataSource({
     required SupabaseService supabase,
     required SecureStorageService secureStorage,
-  })  : _supabase = supabase,
-        _secureStorage = secureStorage;
+  }) : _supabase = supabase,
+       _secureStorage = secureStorage;
 
   final SupabaseService _supabase;
   final SecureStorageService _secureStorage;
@@ -163,29 +163,31 @@ class AuthRemoteDataSource {
 
     final Completer<sb.Session?> completer = Completer<sb.Session?>();
     _inflightRefresh = completer.future;
-    _doRefresh().then((sb.Session? s) {
-      if (!completer.isCompleted) {
-        completer.complete(s);
-      }
-      _inflightRefresh = null;
-    }).catchError((Object e) {
-      if (!completer.isCompleted) {
-        completer.complete(null);
-      }
-      _inflightRefresh = null;
-    });
+    _doRefresh()
+        .then((sb.Session? s) {
+          if (!completer.isCompleted) {
+            completer.complete(s);
+          }
+          _inflightRefresh = null;
+        })
+        .catchError((Object e) {
+          if (!completer.isCompleted) {
+            completer.complete(null);
+          }
+          _inflightRefresh = null;
+        });
     return completer.future;
   }
 
   Future<sb.Session?>? _inflightRefresh;
 
   Future<sb.Session?> _doRefresh() async {
-    final ({String access, String refresh})? tokens =
-        await _secureStorage.readTokens();
+    final ({String access, String refresh})? tokens = await _secureStorage
+        .readTokens();
     if (tokens == null) return null;
     try {
-      final sb.AuthResponse response =
-          await _supabase.client.auth.refreshSession(tokens.refresh);
+      final sb.AuthResponse response = await _supabase.client.auth
+          .refreshSession(tokens.refresh);
       final sb.Session? s = response.session;
       if (s == null) {
         await _secureStorage.clear();
@@ -205,10 +207,10 @@ class SchoolOption {
   const SchoolOption({required this.id, required this.name, this.address});
 
   factory SchoolOption.fromJson(Map<String, dynamic> json) => SchoolOption(
-        id: json['id'] as String,
-        name: (json['name'] as String?) ?? '',
-        address: json['address'] as String?,
-      );
+    id: json['id'] as String,
+    name: (json['name'] as String?) ?? '',
+    address: json['address'] as String?,
+  );
 
   final String id;
   final String name;

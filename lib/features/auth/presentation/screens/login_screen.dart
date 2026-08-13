@@ -168,8 +168,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: <Widget>[
                     const Text("Don't have an account?"),
                     TextButton(
-                      onPressed:
-                          isLoading ? null : () => context.push(Routes.register),
+                      onPressed: isLoading
+                          ? null
+                          : () => context.push(Routes.register),
                       child: const Text('Register'),
                     ),
                   ],

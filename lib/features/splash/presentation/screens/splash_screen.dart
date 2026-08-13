@@ -17,29 +17,30 @@ class SplashScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<Profile?> authState = ref.watch(authControllerProvider);
 
-    ref.listen<AsyncValue<Profile?>>(
-      authControllerProvider,
-      (_, AsyncValue<Profile?> next) {
-        if (!next.isLoading && context.mounted) {
-          if (next.hasValue) {
-            final Profile? profile = next.value;
-            if (profile == null) {
-              Future.microtask(() {
-                if (context.mounted) context.go(Routes.login);
-              });
-            } else {
-              Future.microtask(() {
-                if (context.mounted) {
-                  final route =
-                      profile.role == UserRole.admin ? Routes.adminHome : Routes.home;
-                  context.go(route);
-                }
-              });
-            }
+    ref.listen<AsyncValue<Profile?>>(authControllerProvider, (
+      _,
+      AsyncValue<Profile?> next,
+    ) {
+      if (!next.isLoading && context.mounted) {
+        if (next.hasValue) {
+          final Profile? profile = next.value;
+          if (profile == null) {
+            Future.microtask(() {
+              if (context.mounted) context.go(Routes.login);
+            });
+          } else {
+            Future.microtask(() {
+              if (context.mounted) {
+                final route = profile.role == UserRole.admin
+                    ? Routes.adminHome
+                    : Routes.home;
+                context.go(route);
+              }
+            });
           }
         }
-      },
-    );
+      }
+    });
 
     return Scaffold(
       body: authState.when(

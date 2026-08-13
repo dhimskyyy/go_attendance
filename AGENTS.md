@@ -103,7 +103,7 @@ The mobile client is an **untrusted environment**. You must observe the followin
    - The client sends raw advisory data (`check_in_lat`, `check_in_lng`, `distance_m`, `check_in_photo_url`).
    - PostgreSQL trigger `derive_attendance_status()` computes `is_late`, `status`, and `processing_status` using server time in the school's timezone.
 2. **Geofence Enforcement:**
-   - If `distance_m > school.allowed_radius_m`, the record is still saved (fail-open persistence) but marked `processing_status = 'failed_location'` (fail-closed validity). It does NOT count as valid attendance.
+   - If `distance_m > 1000`, check-in MUST be rejected before face verification on the client and rejected again by `rpc_submit_check_in` with `OUT_OF_RANGE`. No attendance row is created. Show: "Anda berada di luar jangkauan, mohon coba lagi".
 3. **One Row Per Day Limit:**
    - Prevent duplicate daily attempts using the DB constraint `UNIQUE (teacher_id, attendance_date)`.
    - Check-out MUST update the existing daily row, never create a second row.

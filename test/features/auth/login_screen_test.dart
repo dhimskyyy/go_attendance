@@ -28,17 +28,15 @@ Widget _wrap(
       envProvider.overrideWithValue(testEnv),
       authRepositoryProvider.overrideWith((Ref ref) => repo),
     ],
-    child: MaterialApp(
-      home: child,
-      scaffoldMessengerKey: messengerKey,
-    ),
+    child: MaterialApp(home: child, scaffoldMessengerKey: messengerKey),
   );
 }
 
 void main() {
   group('LoginScreen — 4 UI states', () {
-    testWidgets('renders idle state with email & password fields and CTAs',
-        (WidgetTester tester) async {
+    testWidgets('renders idle state with email & password fields and CTAs', (
+      WidgetTester tester,
+    ) async {
       final FakeAuthRepository repo = FakeAuthRepository()
         ..restoreResult = const Right<Failure, Profile?>(null);
 
@@ -53,26 +51,29 @@ void main() {
       expect(find.text('Register'), findsOneWidget);
     });
 
-    testWidgets('shows loading state on the primary button while signing in',
-        (WidgetTester tester) async {
-      final FakeAuthRepository repo = FakeAuthRepository(
-        delay: const Duration(milliseconds: 200),
-      )
-        ..restoreResult = const Right<Failure, Profile?>(null)
-        ..signInResult = Right<Failure, Profile>(
-          Profile(
-            id: 'u',
-            schoolId: 's',
-            role: UserRole.teacher,
-            fullName: 'Test',
-            email: 'sari@example.com',
-          ),
-        );
+    testWidgets('shows loading state on the primary button while signing in', (
+      WidgetTester tester,
+    ) async {
+      final FakeAuthRepository repo =
+          FakeAuthRepository(delay: const Duration(milliseconds: 200))
+            ..restoreResult = const Right<Failure, Profile?>(null)
+            ..signInResult = Right<Failure, Profile>(
+              Profile(
+                id: 'u',
+                schoolId: 's',
+                role: UserRole.teacher,
+                fullName: 'Test',
+                email: 'sari@example.com',
+              ),
+            );
 
       await tester.pumpWidget(_wrap(const LoginScreen(), repo));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'sari@example.com');
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'sari@example.com',
+      );
       await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
 
       await tester.tap(find.widgetWithText(FilledButton, 'Login'));
@@ -83,8 +84,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     });
 
-    testWidgets('surfaces error state via snackbar on invalid credentials',
-        (WidgetTester tester) async {
+    testWidgets('surfaces error state via snackbar on invalid credentials', (
+      WidgetTester tester,
+    ) async {
       final GlobalKey<ScaffoldMessengerState> messengerKey =
           GlobalKey<ScaffoldMessengerState>();
       final FakeAuthRepository repo = FakeAuthRepository()
@@ -116,7 +118,9 @@ void main() {
       );
     });
 
-    testWidgets('shows network banner when offline', (WidgetTester tester) async {
+    testWidgets('shows network banner when offline', (
+      WidgetTester tester,
+    ) async {
       final FakeAuthRepository repo = FakeAuthRepository()
         ..restoreResult = const Right<Failure, Profile?>(null);
 

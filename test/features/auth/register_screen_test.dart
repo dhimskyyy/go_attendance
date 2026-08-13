@@ -49,10 +49,7 @@ Widget _wrap(
       scaffoldMessengerKey: messengerKey,
     );
   } else {
-    body = MaterialApp(
-      home: child,
-      scaffoldMessengerKey: messengerKey,
-    );
+    body = MaterialApp(home: child, scaffoldMessengerKey: messengerKey);
   }
   return ProviderScope(
     overrides: <Override>[
@@ -85,21 +82,24 @@ class _StubAuthRemote implements AuthRemoteDataSource {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
   group('RegisterScreen — 4 UI states (school dropdown + submission)', () {
-    testWidgets('renders all form fields in the idle state',
-        (WidgetTester tester) async {
+    testWidgets('renders all form fields in the idle state', (
+      WidgetTester tester,
+    ) async {
       final FakeAuthRepository repo = FakeAuthRepository();
       await tester.pumpWidget(
-        _wrap(const RegisterScreen(), repo,
-            schools: const <SchoolOption>[
-              SchoolOption(id: 's1', name: 'SDN 1'),
-              SchoolOption(id: 's2', name: 'SMP 2'),
-            ]),
+        _wrap(
+          const RegisterScreen(),
+          repo,
+          schools: const <SchoolOption>[
+            SchoolOption(id: 's1', name: 'SDN 1'),
+            SchoolOption(id: 's2', name: 'SMP 2'),
+          ],
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -109,8 +109,9 @@ void main() {
       expect(find.text('Login'), findsOneWidget);
     });
 
-    testWidgets('shows empty state when school list is empty',
-        (WidgetTester tester) async {
+    testWidgets('shows empty state when school list is empty', (
+      WidgetTester tester,
+    ) async {
       final FakeAuthRepository repo = FakeAuthRepository();
       await tester.pumpWidget(_wrap(const RegisterScreen(), repo));
       await tester.pumpAndSettle();
@@ -121,8 +122,9 @@ void main() {
       );
     });
 
-    testWidgets('shows retry banner when school list fails',
-        (WidgetTester tester) async {
+    testWidgets('shows retry banner when school list fails', (
+      WidgetTester tester,
+    ) async {
       final FakeAuthRepository repo = FakeAuthRepository();
       await tester.pumpWidget(
         _wrap(const RegisterScreen(), repo, schoolsError: true),
@@ -133,8 +135,9 @@ void main() {
       expect(find.byIcon(Icons.refresh), findsOneWidget);
     });
 
-    testWidgets('surfaces snackbar when registration fails',
-        (WidgetTester tester) async {
+    testWidgets('surfaces snackbar when registration fails', (
+      WidgetTester tester,
+    ) async {
       final GlobalKey<ScaffoldMessengerState> messengerKey =
           GlobalKey<ScaffoldMessengerState>();
       final FakeAuthRepository repo = FakeAuthRepository()
@@ -145,20 +148,27 @@ void main() {
           ),
         );
       await tester.pumpWidget(
-        _wrap(const RegisterScreen(), repo,
-            schools: const <SchoolOption>[
-              SchoolOption(id: 's1', name: 'SDN 1'),
-            ],
-            messengerKey: messengerKey),
+        _wrap(
+          const RegisterScreen(),
+          repo,
+          schools: const <SchoolOption>[SchoolOption(id: 's1', name: 'SDN 1')],
+          messengerKey: messengerKey,
+        ),
       );
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextFormField).at(0), 'Sari');
-      await tester.enterText(find.byType(TextFormField).at(1), 'sari@example.com');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'sari@example.com',
+      );
       await tester.enterText(find.byType(TextFormField).at(2), 'password123');
       await tester.enterText(find.byType(TextFormField).at(3), 'password123');
       await tester.enterText(find.byType(TextFormField).at(4), '123456');
-      await tester.enterText(find.byType(TextFormField).at(5), '+6281234567890');
+      await tester.enterText(
+        find.byType(TextFormField).at(5),
+        '+6281234567890',
+      );
 
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
@@ -166,7 +176,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Drag the scrollable up so the Register button enters the viewport.
-      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -400));
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -400),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(FilledButton, 'Register'));
@@ -183,49 +196,63 @@ void main() {
       );
     });
 
-    testWidgets('successful registration forwards the full input to the repository',
-        (WidgetTester tester) async {
-      final GlobalKey<ScaffoldMessengerState> messengerKey =
-          GlobalKey<ScaffoldMessengerState>();
-      final FakeAuthRepository repo = FakeAuthRepository()
-        ..registerResult = const Right<Failure, Unit>(unit);
-      await tester.pumpWidget(
-        _wrap(const RegisterScreen(), repo,
+    testWidgets(
+      'successful registration forwards the full input to the repository',
+      (WidgetTester tester) async {
+        final GlobalKey<ScaffoldMessengerState> messengerKey =
+            GlobalKey<ScaffoldMessengerState>();
+        final FakeAuthRepository repo = FakeAuthRepository()
+          ..registerResult = const Right<Failure, Unit>(unit);
+        await tester.pumpWidget(
+          _wrap(
+            const RegisterScreen(),
+            repo,
             schools: const <SchoolOption>[
               SchoolOption(id: 's1', name: 'SDN 1'),
             ],
             wrapWithRouter: true,
-            messengerKey: messengerKey),
-      );
-      await tester.pumpAndSettle();
+            messengerKey: messengerKey,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Sari');
-      await tester.enterText(find.byType(TextFormField).at(1), 'sari@example.com');
-      await tester.enterText(find.byType(TextFormField).at(2), 'password123');
-      await tester.enterText(find.byType(TextFormField).at(3), 'password123');
-      await tester.enterText(find.byType(TextFormField).at(4), '123456');
-      await tester.enterText(find.byType(TextFormField).at(5), '+6281234567890');
+        await tester.enterText(find.byType(TextFormField).at(0), 'Sari');
+        await tester.enterText(
+          find.byType(TextFormField).at(1),
+          'sari@example.com',
+        );
+        await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+        await tester.enterText(find.byType(TextFormField).at(3), 'password123');
+        await tester.enterText(find.byType(TextFormField).at(4), '123456');
+        await tester.enterText(
+          find.byType(TextFormField).at(5),
+          '+6281234567890',
+        );
 
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('SDN 1').last);
-      await tester.pumpAndSettle();
+        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SDN 1').last);
+        await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -400));
-      await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -400),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Register'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(find.widgetWithText(FilledButton, 'Register'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // Verify the full input was forwarded to the repository.
-      expect(repo.lastRegisterInput, isNotNull);
-      expect(repo.lastRegisterInput?.fullName, 'Sari');
-      expect(repo.lastRegisterInput?.email, 'sari@example.com');
-      expect(repo.lastRegisterInput?.schoolId, 's1');
-      expect(repo.lastRegisterInput?.nip, '123456');
-      expect(repo.lastRegisterInput?.phone, '+6281234567890');
-      expect(repo.lastRegisterInput?.password, 'password123');
-    });
+        // Verify the full input was forwarded to the repository.
+        expect(repo.lastRegisterInput, isNotNull);
+        expect(repo.lastRegisterInput?.fullName, 'Sari');
+        expect(repo.lastRegisterInput?.email, 'sari@example.com');
+        expect(repo.lastRegisterInput?.schoolId, 's1');
+        expect(repo.lastRegisterInput?.nip, '123456');
+        expect(repo.lastRegisterInput?.phone, '+6281234567890');
+        expect(repo.lastRegisterInput?.password, 'password123');
+      },
+    );
   });
 }

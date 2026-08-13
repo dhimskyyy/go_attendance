@@ -7,11 +7,11 @@ import '../core/error/exceptions.dart' as app_exc;
 import '../features/home/domain/value_objects/geo_point.dart';
 
 GeoPoint _geoPointFromPosition(Position p) => GeoPoint(
-      lat: p.latitude,
-      lng: p.longitude,
-      accuracyMeters: p.accuracy,
-      isMocked: p.isMocked,
-    );
+  lat: p.latitude,
+  lng: p.longitude,
+  accuracyMeters: p.accuracy,
+  isMocked: p.isMocked,
+);
 
 abstract interface class LocationService {
   Future<GeoPoint> current();
@@ -25,12 +25,13 @@ class GeolocatorLocationService implements LocationService {
   GeolocatorLocationService({
     GeolocatorPlatform? platform,
     LocationSettings? settings,
-  })  : _platform = platform ?? GeolocatorPlatform.instance,
-        _settings = settings ??
-            const LocationSettings(
-              accuracy: LocationAccuracy.high,
-              distanceFilter: 5,
-            );
+  }) : _platform = platform ?? GeolocatorPlatform.instance,
+       _settings =
+           settings ??
+           const LocationSettings(
+             accuracy: LocationAccuracy.high,
+             distanceFilter: 5,
+           );
 
   final GeolocatorPlatform _platform;
   final LocationSettings _settings;
@@ -72,9 +73,7 @@ class GeolocatorLocationService implements LocationService {
 
     try {
       final Position p = await _platform
-          .getCurrentPosition(
-            locationSettings: _settings,
-          )
+          .getCurrentPosition(locationSettings: _settings)
           .timeout(const Duration(seconds: 10));
       if (p.isMocked) {
         throw app_exc.MockLocationDetectedException(
@@ -97,9 +96,9 @@ class GeolocatorLocationService implements LocationService {
 
   @override
   Stream<GeoPoint> stream() {
-    return _platform
-        .getPositionStream(locationSettings: _settings)
-        .map((Position p) {
+    return _platform.getPositionStream(locationSettings: _settings).map((
+      Position p,
+    ) {
       if (p.isMocked) {
         throw app_exc.MockLocationDetectedException(
           'Mock location detected; please disable mock locations.',
@@ -115,6 +114,4 @@ class GeolocatorLocationService implements LocationService {
 
 /// DI seam — overridden in tests with fakes.
 final Provider<LocationService> locationServiceProvider =
-    Provider<LocationService>(
-  (Ref ref) => GeolocatorLocationService(),
-);
+    Provider<LocationService>((Ref ref) => GeolocatorLocationService());

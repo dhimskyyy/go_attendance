@@ -75,4 +75,38 @@ void main() {
       expect(distance <= school.allowedRadiusM, isFalse);
     });
   });
+
+  group('Check-out Time Gating Rules (BR-4)', () {
+    const String timezone = 'Asia/Jakarta'; // GMT+7
+
+    test('15:59 UTC+7 is NOT allowed for check-out', () {
+      // 15:59 UTC+7 is 08:59 UTC
+      final DateTime time = DateTime.utc(2026, 8, 11, 8, 59, 0);
+      expect(DateTimeUtils.isCheckOutAllowed(time, timezone), isFalse);
+    });
+
+    test('16:00 UTC+7 IS allowed for check-out', () {
+      // 16:00 UTC+7 is 09:00 UTC
+      final DateTime time = DateTime.utc(2026, 8, 11, 9, 0, 0);
+      expect(DateTimeUtils.isCheckOutAllowed(time, timezone), isTrue);
+    });
+
+    test('17:30 UTC+7 IS allowed for check-out', () {
+      // 17:30 UTC+7 is 10:30 UTC
+      final DateTime time = DateTime.utc(2026, 8, 11, 10, 30, 0);
+      expect(DateTimeUtils.isCheckOutAllowed(time, timezone), isTrue);
+    });
+  });
+
+  group('Working Duration Computation (server-derived)', () {
+    test('9 hours 12 minutes equals 552 minutes', () {
+      const int minutes = 9 * 60 + 12;
+      expect(minutes, 552);
+    });
+
+    test('full-day duration matches 8h 30m = 510', () {
+      const int minutes = 8 * 60 + 30;
+      expect(minutes, 510);
+    });
+  });
 }

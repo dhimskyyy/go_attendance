@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/spacing.dart';
 
 class ErrorRetry extends StatelessWidget {
-  const ErrorRetry({
-    required this.message,
-    required this.onRetry,
-    super.key,
-  });
+  const ErrorRetry({required this.message, required this.onRetry, super.key});
 
   final String message;
   final Future<void> Function() onRetry;

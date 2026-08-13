@@ -44,20 +44,33 @@ class _RealtimeClockState extends ConsumerState<RealtimeClock> {
   Widget build(BuildContext context) {
     final DateTime inTz = _now.toLocal();
     final String formatted = _format(inTz);
-    return Text(
-      formatted,
-      style: Theme.of(context).textTheme.titleMedium,
-    );
+    return Text(formatted, style: Theme.of(context).textTheme.titleMedium);
   }
 
   String _format(DateTime dt) {
     String two(int v) => v.toString().padLeft(2, '0');
     final List<String> months = <String>[
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final List<String> days = <String>[
-      'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
     ];
     final String weekday = days[(dt.weekday - 1) % 7];
     return '$weekday, ${two(dt.day)} ${months[dt.month - 1]} ${dt.year} • '

@@ -11,7 +11,7 @@ abstract interface class ConnectivityService {
 
 class ConnectivityPlusService implements ConnectivityService {
   ConnectivityPlusService([Connectivity? connectivity])
-      : _connectivity = connectivity ?? Connectivity();
+    : _connectivity = connectivity ?? Connectivity();
 
   final Connectivity _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _sub;
@@ -27,16 +27,18 @@ class ConnectivityPlusService implements ConnectivityService {
 
   @override
   Future<bool> isOnline() async {
-    final List<ConnectivityResult> results =
-        await _connectivity.checkConnectivity();
+    final List<ConnectivityResult> results = await _connectivity
+        .checkConnectivity();
     return _isOnlineResults(results);
   }
 
   bool _isOnlineResults(List<ConnectivityResult> results) {
-    return results.any((ConnectivityResult r) =>
-        r != ConnectivityResult.none &&
-        r != ConnectivityResult.bluetooth &&
-        r != ConnectivityResult.other);
+    return results.any(
+      (ConnectivityResult r) =>
+          r != ConnectivityResult.none &&
+          r != ConnectivityResult.bluetooth &&
+          r != ConnectivityResult.other,
+    );
   }
 
   Future<void> dispose() async {
@@ -47,10 +49,8 @@ class ConnectivityPlusService implements ConnectivityService {
 
 /// DI seam — overridden in tests with fakes.
 final Provider<ConnectivityService> connectivityServiceProvider =
-    Provider<ConnectivityService>(
-  (Ref ref) {
-    final service = ConnectivityPlusService();
-    ref.onDispose(service.dispose);
-    return service;
-  },
-);
+    Provider<ConnectivityService>((Ref ref) {
+      final service = ConnectivityPlusService();
+      ref.onDispose(service.dispose);
+      return service;
+    });

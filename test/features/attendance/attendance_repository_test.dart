@@ -47,9 +47,9 @@ class _MockDataSource implements AttendanceDataSource {
 
   @override
   Future<AttendanceModel> submitCheckOut({
+    required String attendanceId,
     required double lat,
     required double lng,
-    required int distance,
     required String photoUrl,
   }) async {
     if (errorToThrow != null) throw errorToThrow!;
@@ -132,6 +132,63 @@ void main() {
       result.fold((failure) {
         expect(failure, isA<ValidationFailure>());
         expect((failure as ValidationFailure).reason, ValidationReason.holiday);
+      }, (_) => fail('expected Left'));
+    });
+
+    test(
+      'maps Postgres CHECKOUT_TOO_EARLY to localized ValidationFailure',
+      () async {
+        remote.errorToThrow = const PostgrestException(
+          message: 'CHECKOUT_TOO_EARLY',
+          code: 'P0001',
+        );
+
+        final result = await repo.submitCheckOut(
+          attendanceId: 'att-1',
+          lat: 0.0,
+          lng: 0.0,
+          photoUrl: 'url',
+        );
+
+        expect(result.isLeft(), isTrue);
+        result.fold((failure) {
+          expect(failure, isA<ValidationFailure>());
+          expect(
+            failure.message,
+            'Presensi pulang baru dapat dilakukan mulai pukul 16:00.',
+          );
+          expect(
+            (failure as ValidationFailure).reason,
+            ValidationReason.tooLate,
+          );
+        }, (_) => fail('expected Left'));
+      },
+    );
+
+    test('maps Postgres NO_CHECKIN to localized ValidationFailure', () async {
+      remote.errorToThrow = const PostgrestException(
+        message: 'NO_CHECKIN',
+        code: 'P0001',
+      );
+
+      final result = await repo.submitCheckOut(
+        attendanceId: 'att-1',
+        lat: 0.0,
+        lng: 0.0,
+        photoUrl: 'url',
+      );
+
+      expect(result.isLeft(), isTrue);
+      result.fold((failure) {
+        expect(failure, isA<ValidationFailure>());
+        expect(
+          failure.message,
+          'Anda belum melakukan presensi masuk hari ini.',
+        );
+        expect(
+          (failure as ValidationFailure).reason,
+          ValidationReason.noCheckIn,
+        );
       }, (_) => fail('expected Left'));
     });
   });

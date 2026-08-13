@@ -13,11 +13,17 @@ class AppProviderObserver extends ProviderObserver {
     Object? newValue,
     ProviderContainer container,
   ) {
+    final providerName = provider.name ?? provider.runtimeType.toString();
+
+    if (providerName.contains('StreamProvider<DateTime>')) {
+      return;
+    }
+
     AppLogger.debug(
       'provider',
-      '${provider.name ?? provider.runtimeType} '
-      '${previousValue.toString().substring(0, previousValue.toString().length.clamp(0, 64))} '
-      '-> ${newValue.toString().substring(0, newValue.toString().length.clamp(0, 64))}',
+      '$providerName '
+          '${previousValue.toString().substring(0, previousValue.toString().length.clamp(0, 64))} '
+          '-> ${newValue.toString().substring(0, newValue.toString().length.clamp(0, 64))}',
     );
   }
 

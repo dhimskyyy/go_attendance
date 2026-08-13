@@ -110,19 +110,21 @@ void main() {
       expect(repo.lastForgotEmail, 'a@b.com');
     });
 
-    test('does not reveal whether email is registered on validation errors',
-        () async {
-      // PRD §10.4 / §18.1 AC-AUTH-4: generic success even when the email
-      // is unknown. The repository is responsible for swallowing such
-      // failures; the use case just passes through.
-      final FakeAuthRepository repo = FakeAuthRepository()
-        ..forgotResult = const Right<Failure, Unit>(unit);
-      final ForgotPassword useCase = ForgotPassword(repo);
+    test(
+      'does not reveal whether email is registered on validation errors',
+      () async {
+        // PRD §10.4 / §18.1 AC-AUTH-4: generic success even when the email
+        // is unknown. The repository is responsible for swallowing such
+        // failures; the use case just passes through.
+        final FakeAuthRepository repo = FakeAuthRepository()
+          ..forgotResult = const Right<Failure, Unit>(unit);
+        final ForgotPassword useCase = ForgotPassword(repo);
 
-      final result = await useCase('unknown@example.com');
+        final result = await useCase('unknown@example.com');
 
-      expect(result.isRight(), isTrue);
-    });
+        expect(result.isRight(), isTrue);
+      },
+    );
   });
 
   group('RestoreSession use case', () {
@@ -134,10 +136,7 @@ void main() {
       final result = await useCase();
 
       expect(result.isRight(), isTrue);
-      result.fold(
-        (l) => fail('expected Right'),
-        (r) => expect(r, isNull),
-      );
+      result.fold((l) => fail('expected Right'), (r) => expect(r, isNull));
     });
 
     test('returns Right(profile) when session exists', () async {

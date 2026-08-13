@@ -114,20 +114,32 @@ class HomeRepositoryImpl implements HomeRepository {
 
       for (final TodayAttendanceModel row in rows) {
         if (row.processingStatus == ProcessingStatus.failedLocation) {
-          // If geofence failed, does not count as valid attendance status.
           continue;
         }
+
         switch (row.status) {
           case AttendanceStatus.present:
-            present++;
-            break;
           case AttendanceStatus.late:
-            late++;
+            if (row.isLate) {
+              late++;
+            } else {
+              present++;
+            }
             break;
           case AttendanceStatus.checkedOut:
+            if (row.isLate) {
+              late++;
+            } else {
+              present++;
+            }
             checkedOut++;
             break;
           case AttendanceStatus.autoCheckout:
+            if (row.isLate) {
+              late++;
+            } else {
+              present++;
+            }
             autoCheckout++;
             break;
         }

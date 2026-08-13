@@ -46,16 +46,16 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
 
   @override
   Future<Either<Failure, Attendance>> submitCheckOut({
+    required String attendanceId,
     required double lat,
     required double lng,
-    required int distance,
     required String photoUrl,
   }) async {
     try {
       final AttendanceModel model = await _remote.submitCheckOut(
+        attendanceId: attendanceId,
         lat: lat,
         lng: lng,
-        distance: distance,
         photoUrl: photoUrl,
       );
 
@@ -80,6 +80,7 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
         if (model.checkOutAt != null)
           'check_out_at': model.checkOutAt!.toIso8601String(),
         'status': model.status,
+        'is_late': model.isLate,
         'processing_status': model.processingStatus,
         if (model.distanceM != null) 'distance_m': model.distanceM,
         if (model.workingDurationMin != null)

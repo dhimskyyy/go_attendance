@@ -40,6 +40,7 @@ class _FakeCache implements CacheService {
 class _FakeDataSource implements HomeDataSource {
   int remoteCalls = 0;
   TodayAttendanceModel? remoteReturn;
+  List<TodayAttendanceModel> monthlyReturn = <TodayAttendanceModel>[];
   bool throwNetwork = false;
 
   @override
@@ -72,7 +73,7 @@ class _FakeDataSource implements HomeDataSource {
   Future<List<TodayAttendanceModel>> fetchMonthlyAttendance({
     required String teacherId,
     required DateTime month,
-  }) async => <TodayAttendanceModel>[];
+  }) async => monthlyReturn;
 
   @override
   Future<bool> isOnline() async => true;

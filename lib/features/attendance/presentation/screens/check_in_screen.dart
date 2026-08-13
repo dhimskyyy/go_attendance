@@ -11,6 +11,8 @@ import '../../../home/domain/value_objects/geo_point.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../../home/presentation/widgets/mini_map.dart';
 
+const int kMaxCheckInRadiusM = 1000;
+
 class CheckInScreen extends ConsumerWidget {
   const CheckInScreen({super.key});
 
@@ -30,8 +32,9 @@ class CheckInScreen extends ConsumerWidget {
           final GpsState gpsState = _stateFor(locationAsync);
           final int? distanceMeters = _distance(school, locationAsync);
           final bool isGpsReady = gpsState == GpsState.ready;
+          final bool isInRange =
+              distanceMeters != null && distanceMeters <= kMaxCheckInRadiusM;
 
-          // Time gating in school timezone
           final int startHour =
               int.tryParse(school.checkinStart.split(':').first) ?? 6;
           final bool isTimeAllowed = DateTimeUtils.isCheckInAllowed(
@@ -40,8 +43,35 @@ class CheckInScreen extends ConsumerWidget {
             startHour: startHour,
           );
 
-          final bool canProceed =
-              isGpsReady && isTimeAllowed;
+          final bool canAttempt = isGpsReady && isTimeAllowed;
+
+          void onProceed() {
+            if (!isInRange) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Anda berada di luar jangkauan, mohon coba lagi',
+                    ),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              return;
+            }
+            context.push('${Routes.face}?type=checkin');
+          }
+
+          String? helperText;
+          if (!isTimeAllowed) {
+            helperText = 'Check-in opens at ${school.checkinStart}.';
+          } else if (!isGpsReady) {
+            helperText = 'Waiting for high-accuracy GPS signal...';
+          } else if (!isInRange) {
+            helperText =
+                'Anda berada di luar jangkauan (${distanceMeters ?? '-'} m). '
+                'Mohon mendekat ke sekolah untuk check-in.';
+          }
 
           return Padding(
             padding: const EdgeInsets.all(16),
@@ -54,7 +84,7 @@ class CheckInScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Please ensure you are within the school boundary radius of ${school.allowedRadiusM} meters.',
+                  'Pastikan Anda berada dalam radius 1000 meter dari sekolah untuk dapat melakukan check-in.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 16),
@@ -98,18 +128,12 @@ class CheckInScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                 PrimaryButton(
+                PrimaryButton(
                   label: 'Proceed to Face Verification',
                   icon: Icons.face_outlined,
                   loading: false,
-                  onPressed: canProceed
-                      ? () => context.push('${Routes.face}?type=checkin')
-                      : null,
-                  helper: !isTimeAllowed
-                      ? 'Check-in opens at ${school.checkinStart}.'
-                      : (!isGpsReady
-                            ? 'Waiting for high-accuracy GPS signal...'
-                            : null),
+                  onPressed: canAttempt ? onProceed : null,
+                  helper: helperText,
                 ),
                 const SizedBox(height: 12),
               ],

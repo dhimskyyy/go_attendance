@@ -6,8 +6,6 @@ class AdminTeachersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Teachers — coming in M7')),
-    );
+    return const Scaffold(body: Center(child: Text('Teachers — coming in M7')));
   }
 }

@@ -126,10 +126,10 @@ The project is divided into eight phases (P0–P7) that map onto the TDD milesto
 ### Phase 2 — Core Attendance (maps to M2 + M3 + M4)
 
 - **Purpose:** the product's core — Home with live status/GPS, Check-In (location + face + server derivation), and Check-Out (16:00 gate + duration).
-- **Expected outcome:** a teacher completes a full daily cycle; server derives status and processing_status; duplicates blocked by the DB; out-of-range persists flagged.
+- **Expected outcome:** a teacher completes a full daily cycle; server derives status and processing_status; duplicates blocked by the DB; out-of-range check-in rejected before persistence.
 - **Dependencies:** P1 (identity), P0 (attendance table, triggers, RPCs, buckets), Location/Face/Storage services.
 - **Deliverables:** Home; Location + Maps integration; Face verification; Check-In and Check-Out flows; attendance repository/datasources; today/detail providers.
-- **Success criteria:** all PRD attendance acceptance criteria pass, including boundary times (06:00/07:15/16:00) and geofence edges (radius/radius+1); evidence photos stored privately.
+- **Success criteria:** all PRD attendance acceptance criteria pass, including boundary times (06:00/07:15/16:00) and geofence edges (≤1000m allowed; >1000m rejected); evidence photos stored privately.
 
 ### Phase 3 — Attendance History (part of M5)
 
@@ -227,7 +227,7 @@ Milestones reuse the TDD's M0–M8 identifiers. Complexity is S/M/L/XL; duration
 - **Definition of Done:** Home paints cached status then refreshes; distance updates live; permission denial handled with Settings deep link.
 - **Acceptance Criteria:** distance readout matches Haversine to school; primary action reflects today's state; offline shows cached status + banner.
 - **Potential Risks:** GPS drift; permission denial.
-- **Mitigation:** best-of-stream sampling; generous default radius; clear rationale + Settings link.
+- **Mitigation:** best-of-stream sampling; client gate at 1000m + server re-rejection (`OUT_OF_RANGE`); clear rationale + Settings link.
 
 ### M3 — Check-In Engine + Face
 
@@ -237,8 +237,8 @@ Milestones reuse the TDD's M0–M8 identifiers. Complexity is S/M/L/XL; duration
 - **Estimated Duration:** ~1–2 sprints
 - **Required Dependencies:** M2
 - **Deliverables:** `FaceService` (ML Kit + liveness); `StorageService` upload; `rpc_submit_check_in`; check-in providers/screens; success UX.
-- **Definition of Done:** server derives `status`/`processing_status`; duplicate blocked by unique index; out-of-range persists as `failed_location`; evidence stored privately; all four UI states.
-- **Acceptance Criteria:** boundary tests pass (06:00 allowed; ≤07:15 present; >07:15 late); geofence edges (≤radius valid; radius+1 failed_location); duplicate → friendly block.
+- **Definition of Done:** server derives `status`/`processing_status`; duplicate blocked by unique index; out-of-range rejected with `OUT_OF_RANGE` (no row created); evidence stored privately; all four UI states.
+- **Acceptance Criteria:** boundary tests pass (06:00 allowed; ≤07:15 present; >07:15 late); geofence edges (≤1000m allowed; >1000m rejected); duplicate → friendly block.
 - **Potential Risks:** face friction; upload failure mid-flow; spoofing.
 - **Mitigation:** tunable thresholds + guidance + retry; atomic RPC (no partial row); server re-derivation + mock flag.
 
@@ -826,7 +826,7 @@ Testing is continuous, not a phase. Each milestone adds the test types relevant 
 
 ### 13.1 Stages
 
-- **Unit tests (from M0):** use cases, attendance-engine boundaries (05:59/06:00, 07:15/07:16, 15:59/16:00), geofence edges (radius/radius+1), mappers, utils. Engine ~100%.
+- **Unit tests (from M0):** use cases, attendance-engine boundaries (05:59/06:00, 07:15/07:16, 15:59/16:00), geofence edges (≤1000m allowed; >1000m rejected), mappers, utils. Engine ~100%.
 - **Widget tests (from M1):** four states per screen; rule-driven UI (disabled check-out, duplicate message, GPS banners).
 - **Integration tests (from M3):** check-in and check-out happy paths against a test Supabase project; assert server-derived status and duration.
 - **RLS integration (from M0):** two seeded users assert teacher isolation and admin same-school read.
@@ -956,7 +956,7 @@ Risks carry likelihood (L/M/H), impact (L/M/H), the milestone where they first m
 
 | ID | Risk | L | I | First at | Mitigation |
 |---|---|---|---|---|---|
-| R1 | GPS accuracy / drift (urban/indoor) | M | M | M2/M3 | best-of-stream sampling; generous default radius (1000m); live distance UI; persist out-of-range as `failed_location` so teachers aren't blocked |
+| R1 | GPS accuracy / drift (urban/indoor) | M | M | M2/M3 | best-of-stream sampling; generous default radius (1000m); live distance UI; reject out-of-range with `OUT_OF_RANGE` (no row) so teachers aren't blocked |
 | R2 | Face detection failure / friction | M | M | M3 | tunable thresholds; clear guidance; retry; `accurate` mode; abort only if hardware unavailable |
 | R3 | Location spoofing (mock GPS) | M | H | M3 | read mock flag; server re-derivation of validity; anomaly logging; liveness raises spoof cost; device-integrity (roadmap) |
 | R4 | Poor / no network | H | M | M2+ | cache-first reads + banners; online-authoritative writes with atomic RPC; safe retry |
@@ -994,7 +994,7 @@ quadrantChart
 
 ### 16.1 Residual Risk Acceptance
 
-The MVP knowingly accepts (per TDD §22.2): no true offline attendance capture (mitigated by fail-open flagging + connectivity gating), liveness that resists photos but not sophisticated video replay (mitigated by roadmap recognition), and reliance on Supabase availability (mitigated by cache-first reads). None compromises data integrity; each has a roadmap path.
+The MVP knowingly accepts (per TDD §22.2): no true offline attendance capture (mitigated by client-side gating + connectivity requirement), liveness that resists photos but not sophisticated video replay (mitigated by roadmap recognition), and reliance on Supabase availability (mitigated by cache-first reads). None compromises data integrity; each has a roadmap path.
 
 ---
 
@@ -1168,7 +1168,7 @@ A single, tickable list an agent or lead can drive execution from. Each mileston
 - [ ] `FaceService` (ML Kit + liveness); camera dispose/detector close
 - [ ] `StorageService` upload (compressed, private)
 - [ ] `rpc_submit_check_in`; server derivation verified
-- [ ] Duplicate blocked by unique index; out-of-range → `failed_location`
+- [ ] Duplicate blocked by unique index; out-of-range → `OUT_OF_RANGE`
 - [ ] Boundary + geofence-edge tests pass; four UI states
 
 ### M4 — Check-Out

@@ -22,10 +22,7 @@ abstract interface class StorageService {
     required Uint8List bytes,
   });
 
-  Future<String> signedUrl({
-    required String bucket,
-    required String path,
-  });
+  Future<String> signedUrl({required String bucket, required String path});
 }
 
 class SupabaseStorageService implements StorageService {
@@ -43,8 +40,7 @@ class SupabaseStorageService implements StorageService {
     required String kind,
     required Uint8List bytes,
   }) async {
-    final String path =
-        '$teacherId/${_formatDate(attendanceDate)}/$kind.jpg';
+    final String path = '$teacherId/${_formatDate(attendanceDate)}/$kind.jpg';
     try {
       await _supabase.storage
           .from(SupabaseConfig.attendancePhotosBucket)
@@ -92,9 +88,7 @@ class SupabaseStorageService implements StorageService {
     required String path,
   }) async {
     try {
-      return await _supabase.storage
-          .from(bucket)
-          .createSignedUrl(path, 60 * 5);
+      return await _supabase.storage.from(bucket).createSignedUrl(path, 60 * 5);
     } catch (e) {
       throw StorageUploadException('Failed to create signed URL: $e');
     }
@@ -104,5 +98,5 @@ class SupabaseStorageService implements StorageService {
 /// DI seam — overridden in tests with fakes.
 final Provider<StorageService> storageServiceProvider =
     Provider<StorageService>(
-  (Ref ref) => SupabaseStorageService(ref.watch(supabaseServiceProvider)),
-);
+      (Ref ref) => SupabaseStorageService(ref.watch(supabaseServiceProvider)),
+    );

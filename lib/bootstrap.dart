@@ -56,9 +56,7 @@ Future<void> bootstrap() async {
 
       runApp(
         ProviderScope(
-          overrides: <Override>[
-            envProvider.overrideWithValue(env),
-          ],
+          overrides: <Override>[envProvider.overrideWithValue(env)],
           observers: <ProviderObserver>[AppProviderObserver()],
           child: const GoAttendanceApp(),
         ),

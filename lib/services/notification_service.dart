@@ -17,7 +17,7 @@ abstract interface class NotificationService {
 
 class FlutterLocalNotificationsService implements NotificationService {
   FlutterLocalNotificationsService([FlutterLocalNotificationsPlugin? plugin])
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
@@ -76,5 +76,5 @@ class FlutterLocalNotificationsService implements NotificationService {
 
 final Provider<NotificationService> notificationServiceProvider =
     Provider<NotificationService>(
-  (Ref ref) => FlutterLocalNotificationsService(),
-);
+      (Ref ref) => FlutterLocalNotificationsService(),
+    );

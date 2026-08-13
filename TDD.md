@@ -1854,9 +1854,9 @@ flowchart TD
 ```
 
 Server derivation (authoritative):
-- `processing_status = distance_m <= allowed_radius_m ? valid : failed_location`.
+- `processing_status = distance_m <= 1000 ? valid : failed_location` (legacy; new rows never carry `failed_location` because the RPC rejects out-of-range attempts).
 - `status = local_time(check_in_at) <= ontime_threshold ? present : late`; `is_late` set accordingly.
-- Out-of-range still persists (fail-open), flagged `failed_location` (not valid), and emits `outside_radius`.
+- Out-of-range is rejected by the RPC with `OUT_OF_RANGE`; no row is created and no `outside_radius` notification is emitted for the new behaviour (per PRD §6.3 FR-CI-5).
 
 ### 9.2 Check-Out Algorithm
 
@@ -1883,10 +1883,10 @@ Distance uses the Haversine formula with Earth radius R = 6,371,000 m:
 a = sin²(Δφ/2) + cos φ1 · cos φ2 · sin²(Δλ/2)
 c = 2 · atan2(√a, √(1−a))
 distance_m = R · c
-valid ⇔ distance_m ≤ school.allowed_radius_m   (default 1000)
+valid ⇔ distance_m ≤ 1000 m
 ```
 
-The client computes this for live UI feedback (green/amber, meter readout). The server independently recomputes validity from the persisted `distance_m` and the school's radius, so a spoofed client cannot mark itself valid. `geolocator`'s mocked-location flag, when available, is captured and out-of-policy attempts are flagged.
+The client computes this for live UI feedback (green/amber, meter readout) and blocks check-in before face verification when distance > 1000m with "Anda berada di luar jangkauan, mohon coba lagi". The server independently rejects `rpc_submit_check_in` with `OUT_OF_RANGE`, so a spoofed client cannot create an attendance row outside the radius. `geolocator`'s mocked-location flag, when available, is captured and out-of-policy attempts are rejected.
 
 ### 9.4 Late Detection
 
@@ -2898,7 +2898,7 @@ graph TD
 
 ### 19.2 Unit Testing
 
-Every use case and pure function is unit-tested, including **boundary times** (05:59/06:00, 07:15/07:16, 15:59/16:00) and **geofence boundaries** (radius, radius+1). Status-derivation logic is tested against a matrix mirroring the PRD decision tables. Target ≥ 70% coverage overall, ~100% on domain use cases and the attendance engine helpers.
+Every use case and pure function is unit-tested, including **boundary times** (05:59/06:00, 07:15/07:16, 15:59/16:00) and **geofence boundaries** (1000m allowed, 1001m rejected). Status-derivation logic is tested against a matrix mirroring the PRD decision tables. Target ≥ 70% coverage overall, ~100% on domain use cases and the attendance engine helpers.
 
 ### 19.3 Repository Testing
 
@@ -3209,7 +3209,7 @@ Missing required keys fail fast at bootstrap with a clear message, so a misconfi
 
 | Risk | Impact | Likelihood | Mitigation |
 |---|---|---|---|
-| GPS drift / urban canyon | False out-of-range | Med | generous default radius (1000m); use best accuracy; allow "record anyway" (failed_location) with evidence; server recompute |
+| GPS drift / urban canyon | False out-of-range | Med | client gates 1000m before face verify + server re-rejects `OUT_OF_RANGE` (no row) |
 | Mock location spoofing | Fake valid attendance | Med | `geolocator` mock flag; server re-derivation; flag anomalies; future device-integrity checks |
 | Camera/ML Kit variance | Face step friction | Med | tunable thresholds; clear guidance; retry; performance mode tuning |
 | Clock manipulation | Wrong status | Low | server time authoritative; ignore client clock for status |
@@ -3234,7 +3234,7 @@ flowchart LR
 
 ### 22.1 Deep-Dive Mitigations
 
-**GPS reliability.** Urban/indoor environments degrade fixes. Mitigation: request high accuracy only during check-in, take the best of a short position stream (not a single sample), show the live distance so the user can self-correct position, keep a generous default radius, and — critically — always persist the attempt (flagged `failed_location` if out of range) so a genuine teacher is never blocked, with admin visibility for exceptions.
+**GPS reliability.** Urban/indoor environments degrade fixes. Mitigation: request high accuracy only during check-in, take the best of a short position stream (not a single sample), show the live distance so the user can self-correct position, and reject out-of-range attempts before face verification (client gate) and again server-side (`OUT_OF_RANGE`) so no partial row is created.
 
 **Location spoofing.** A determined user can mock GPS. Mitigation stack: read `geolocator`'s mock flag and refuse to mark such attempts valid; recompute geofence validity server-side from stored coordinates; log anomalies for admin review; and (roadmap) add device-integrity attestation. The face+liveness factor further raises the cost of fully automated spoofing.
 
@@ -3248,7 +3248,7 @@ flowchart LR
 
 ### 22.2 Risk Acceptance & Residual Risk
 
-The MVP knowingly accepts: (a) no true offline attendance capture (residual: teachers in dead zones must reach connectivity — acceptable given school Wi-Fi and the fail-open flagging); (b) liveness that resists photos but not sophisticated video replay (residual: mitigated by roadmap recognition); (c) reliance on Supabase availability (residual: mitigated by cache-first reads and clear offline UX). Each residual risk has a roadmap path and does not compromise data integrity.
+The MVP knowingly accepts: (a) no true offline attendance capture (residual: teachers in dead zones must reach connectivity — acceptable given school Wi-Fi and the client-side gating); (b) liveness that resists photos but not sophisticated video replay (residual: mitigated by roadmap recognition); (c) reliance on Supabase availability (residual: mitigated by cache-first reads and clear offline UX). Each residual risk has a roadmap path and does not compromise data integrity.
 
 
 ---
@@ -3532,7 +3532,7 @@ stateDiagram-v2
 | reminders 20:00–04:00 /15m | `attendance-scheduler` + pg_cron |
 | auto check-out 04:00 | `attendance-scheduler` + duration trigger |
 | geofence ≤1000m valid | client Haversine + trigger `processing_status` |
-| out-of-range persists, not valid | insert always + `failed_location` |
+| out-of-range rejected, no row | client gate + RPC raise `OUT_OF_RANGE` |
 | one row per day | `UNIQUE(teacher_id, attendance_date)` |
 | face required | orchestration gate + mandatory `*_photo_url` |
 | role authority | `profiles.role` + RLS |
