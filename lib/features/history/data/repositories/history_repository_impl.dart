@@ -12,9 +12,14 @@ import '../datasources/history_remote_datasource.dart';
 import '../models/attendance_history_model.dart';
 
 class HistoryRepositoryImpl implements HistoryRepository {
-  HistoryRepositoryImpl({required HistoryDataSource remote}) : _remote = remote;
+  HistoryRepositoryImpl({
+    required HistoryDataSource remote,
+    required HistoryLocalDataSource local,
+  }) : _remote = remote,
+       _local = local;
 
   final HistoryDataSource _remote;
+  final HistoryLocalDataSource _local;
 
   @override
   Future<Either<Failure, (List<AttendanceHistoryItem>, bool hasMore)>>
@@ -26,10 +31,17 @@ class HistoryRepositoryImpl implements HistoryRepository {
     required String? cursor,
     required int limit,
   }) async {
+    final int offset = cursor != null ? int.tryParse(cursor) ?? 0 : 0;
+    final String cacheKey = _buildCacheKey(
+      teacherId: teacherId,
+      range: range,
+      statusFilter: statusFilter,
+      dateSearch: dateSearch,
+      limit: limit,
+    );
+
     try {
       final (start, end) = range.period;
-      final int offset = cursor != null ? int.tryParse(cursor) ?? 0 : 0;
-
       final List<AttendanceHistoryModel> rows = await _remote.fetchHistory(
         teacherId: teacherId,
         rangeStart: start,
@@ -43,6 +55,10 @@ class HistoryRepositoryImpl implements HistoryRepository {
           ? rows.sublist(0, limit)
           : rows;
 
+      if (offset == 0) {
+        await _local.cacheHistory(cacheKey: cacheKey, items: items);
+      }
+
       final List<AttendanceHistoryModel> filtered = _applyFilters(
         items,
         statusFilter: statusFilter,
@@ -55,6 +71,21 @@ class HistoryRepositoryImpl implements HistoryRepository {
       ));
     } catch (e, st) {
       AppLogger.error('history.get', e, st);
+      if (offset == 0) {
+        final List<AttendanceHistoryModel>? cached = await _local
+            .getCachedHistory(cacheKey: cacheKey);
+        if (cached != null) {
+          final List<AttendanceHistoryModel> filtered = _applyFilters(
+            cached,
+            statusFilter: statusFilter,
+            dateSearch: dateSearch,
+          );
+          return Right<Failure, (List<AttendanceHistoryItem>, bool hasMore)>((
+            filtered.map((m) => m.toEntity()).toList(),
+            false,
+          ));
+        }
+      }
       return Left<Failure, (List<AttendanceHistoryItem>, bool hasMore)>(
         ErrorMapper.toFailure(e, st),
       );
@@ -92,6 +123,23 @@ class HistoryRepositoryImpl implements HistoryRepository {
       AppLogger.error('history.photo_url', e, st);
       return Left<Failure, String>(ErrorMapper.toFailure(e, st));
     }
+  }
+
+  String _buildCacheKey({
+    required String teacherId,
+    required HistoryRange range,
+    required AttendanceStatus? statusFilter,
+    required DateTime? dateSearch,
+    required int limit,
+  }) {
+    final String rangePart = range.type.wire;
+    final String datePart =
+        '${range.date.year}-${range.date.month.toString().padLeft(2, '0')}-${range.date.day.toString().padLeft(2, '0')}';
+    final String statusPart = statusFilter?.wire ?? 'any';
+    final String dateSearchPart = dateSearch == null
+        ? 'none'
+        : '${dateSearch.year}-${dateSearch.month.toString().padLeft(2, '0')}-${dateSearch.day.toString().padLeft(2, '0')}';
+    return 'teacher=$teacherId|range=$rangePart|date=$datePart|status=$statusPart|dateSearch=$dateSearchPart|limit=$limit';
   }
 
   List<AttendanceHistoryModel> _applyFilters(

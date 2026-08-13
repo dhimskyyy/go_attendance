@@ -27,7 +27,8 @@ class TodayAttendance {
   final String? attendanceId;
 
   bool get hasCheckedIn => checkInAt != null;
-  bool get hasCheckedOut => checkOutAt != null;
+  bool get hasCheckedOut =>
+      checkOutAt != null || status == AttendanceStatus.autoCheckout;
 
   @override
   bool operator ==(Object other) =>

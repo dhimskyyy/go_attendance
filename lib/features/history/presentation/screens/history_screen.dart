@@ -74,8 +74,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
               await ref.read(historyNotifierProvider(range).notifier).refresh();
             },
           ),
-          data: (items) {
-            if (items.isEmpty) {
+          data: (state) {
+            if (state.items.isEmpty) {
               return const EmptyState(
                 icon: Icons.event_busy_outlined,
                 message: 'Tidak ada riwayat presensi.',
@@ -84,9 +84,24 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
             return ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: items.length,
+              itemCount: state.items.length + (state.hasMore ? 1 : 0),
               itemBuilder: (context, index) {
-                final item = items[index];
+                if (index == state.items.length) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          ref
+                              .read(historyNotifierProvider(range).notifier)
+                              .loadMore();
+                        },
+                        child: const Text('Load More'),
+                      ),
+                    ),
+                  );
+                }
+                final item = state.items[index];
                 return HistoryListItem(
                   item: item,
                   onTap: () {

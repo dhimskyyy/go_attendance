@@ -9,6 +9,7 @@ import 'package:timezone/data/latest.dart' as tz;
 
 import 'app/app.dart';
 import 'app/app_observer.dart';
+import 'core/config/app_constants.dart';
 import 'core/config/env.dart';
 import 'core/utils/logger.dart';
 
@@ -75,6 +76,7 @@ Future<void> _openHiveBoxes() async {
     Hive.openBox<String>('today_attendance'),
     Hive.openBox<String>('profile'),
     Hive.openBox<String>('settings'),
+    Hive.openBox<String>(AppConstants.historyBox),
   ]);
 }
 

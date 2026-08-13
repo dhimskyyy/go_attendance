@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../services/cache_service.dart';
 import '../../../../services/supabase_service.dart';
 import '../datasources/history_local_datasource.dart';
 import '../datasources/history_remote_datasource.dart';
@@ -17,6 +16,8 @@ final historyLocalDataSourceProvider = Provider<HistoryLocalDataSource>(
 );
 
 final historyRepositoryProvider = Provider<HistoryRepository>(
-  (ref) =>
-      HistoryRepositoryImpl(remote: ref.watch(historyRemoteDataSourceProvider)),
+  (ref) => HistoryRepositoryImpl(
+    remote: ref.watch(historyRemoteDataSourceProvider),
+    local: ref.watch(historyLocalDataSourceProvider),
+  ),
 );

@@ -128,10 +128,22 @@ void main() {
     testWidgets('rejects out-of-range check-in before face verification', (
       WidgetTester tester,
     ) async {
+      final School alwaysOpenSchool = SchoolModel.fromJson(<String, dynamic>{
+        'id': 'school-1',
+        'name': 'SMA Test',
+        'latitude': -6.2,
+        'longitude': 106.816666,
+        'allowed_radius_m': 100,
+        'timezone': 'Asia/Jakarta',
+        'checkin_start': '00:00',
+        'ontime_threshold': '07:15',
+        'checkout_start': '16:00',
+      }).toEntity();
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: <Override>[
-            schoolProvider.overrideWith((ref) => sampleSchool),
+            schoolProvider.overrideWith((ref) => alwaysOpenSchool),
             locationStreamProvider.overrideWith(
               (_) => Stream<GeoPoint>.value(
                 const GeoPoint(lat: -6.25, lng: 106.816666),
@@ -148,11 +160,27 @@ void main() {
 
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      await tester.tap(find.text('Proceed to Face Verification'));
-      await tester.pump();
 
       expect(
-        find.text('Anda berada di luar jangkauan, mohon coba lagi'),
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              (widget.data ?? '').contains('Anda berada di luar jangkauan'),
+        ),
+        findsOneWidget,
+      );
+      final FilledButton button = tester.widget(find.byType(FilledButton));
+      expect(button.onPressed, isNotNull);
+
+      await tester.tap(find.byType(FilledButton));
+      await tester.pump();
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text('Anda berada di luar jangkauan, mohon coba lagi'),
+        ),
         findsOneWidget,
       );
     });

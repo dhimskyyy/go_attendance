@@ -106,4 +106,30 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('shows auto-checkout message when status is auto_checkout', (
+    WidgetTester tester,
+  ) async {
+    final TodayAttendance autoCheckedOut = TodayAttendance(
+      attendanceDate: DateTime(2026, 8, 11),
+      checkInAt: DateTime(2026, 8, 11, 7, 5),
+      checkOutAt: DateTime(2026, 8, 12, 4, 0),
+      status: AttendanceStatus.autoCheckout,
+      processingStatus: ProcessingStatus.valid,
+      distanceM: 12,
+      attendanceId: 'att-1',
+      workingDurationMin: 1260,
+    );
+    await tester.pumpWidget(_wrap(today: autoCheckedOut, school: school));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(
+      find.text(
+        'Presensi pulang sudah tercatat otomatis oleh sistem pada pukul 04:00.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.bedtime_outlined), findsOneWidget);
+  });
 }

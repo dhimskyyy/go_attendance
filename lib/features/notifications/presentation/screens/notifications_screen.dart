@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/enums.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_retry.dart';
 import '../../data/providers/notification_data_providers.dart';
-import '../../domain/entities/notification_item.dart';
 import '../providers/notifications_providers.dart';
 import '../widgets/notification_list_item.dart';
 
@@ -57,10 +57,22 @@ class NotificationsScreen extends ConsumerWidget {
               return NotificationListItem(
                 notification: notification,
                 onTap: () {
-                  if (notification.attendanceId != null) {
-                    context.push(
-                      Routes.attendanceDetailFor(notification.attendanceId!),
-                    );
+                  switch (notification.type) {
+                    case NotificationType.checkoutReminder:
+                      context.push(Routes.checkOut);
+                    case NotificationType.autoCheckout:
+                    case NotificationType.attendanceSuccess:
+                    case NotificationType.lateAttendance:
+                    case NotificationType.outsideRadius:
+                      if (notification.attendanceId != null) {
+                        context.push(
+                          Routes.attendanceDetailFor(
+                            notification.attendanceId!,
+                          ),
+                        );
+                      }
+                    case NotificationType.systemAnnouncement:
+                      break;
                   }
                 },
               );

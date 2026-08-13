@@ -1,15 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/providers/notification_data_providers.dart';
 import '../../domain/entities/notification_item.dart';
-import '../../domain/repositories/notification_repository.dart';
 import '../../domain/usecases/notification_usecases.dart';
+
+final _notificationsStreamProvider = StreamProvider<List<NotificationItem>>((
+  ref,
+) {
+  return ref.watch(notificationRepositoryProvider).watchNotifications();
+});
 
 class NotificationsNotifier extends StreamNotifier<List<NotificationItem>> {
   @override
   Stream<List<NotificationItem>> build() {
+    ref.listen(_notificationsStreamProvider, (_, __) {}, fireImmediately: true);
     return ref.watch(notificationRepositoryProvider).watchNotifications();
   }
 }
@@ -17,6 +22,14 @@ class NotificationsNotifier extends StreamNotifier<List<NotificationItem>> {
 class UnreadCountNotifier extends AutoDisposeAsyncNotifier<int> {
   @override
   Future<int> build() async {
+    ref.listen<AsyncValue<List<NotificationItem>>>(
+      _notificationsStreamProvider,
+      (_, __) {
+        refresh();
+      },
+      fireImmediately: false,
+    );
+
     final GetUnreadCount useCase = GetUnreadCount(
       ref.watch(notificationRepositoryProvider),
     );

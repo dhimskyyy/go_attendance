@@ -39,6 +39,14 @@ class CheckOutScreen extends ConsumerWidget {
             );
           }
 
+          if (today.status == AttendanceStatus.autoCheckout) {
+            return const EmptyState(
+              icon: Icons.bedtime_outlined,
+              message:
+                  'Presensi pulang sudah tercatat otomatis oleh sistem pada pukul 04:00.',
+            );
+          }
+
           if (today.hasCheckedOut) {
             return _SuccessView(today: today);
           }

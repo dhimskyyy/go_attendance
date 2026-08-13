@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants/enums.dart';
 import '../../core/routing/routes.dart';
+import '../../features/notifications/presentation/providers/notifications_providers.dart';
 
 /// Shell scaffold providing the role-aware bottom navigation.
 ///
@@ -81,13 +82,30 @@ class MainShell extends ConsumerWidget {
         selectedIndex: currentIndex,
         onDestinationSelected: (int index) => context.go(items[index].path),
         destinations: items
-            .map(
-              (_NavItem i) => NavigationDestination(
+            .map((_NavItem i) {
+              if (role == UserRole.teacher && i.path == Routes.notifications) {
+                final unreadCount =
+                    ref.watch(unreadCountNotifierProvider).valueOrNull ?? 0;
+                return NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: unreadCount > 0,
+                    label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+                    child: Icon(i.icon),
+                  ),
+                  selectedIcon: Badge(
+                    isLabelVisible: unreadCount > 0,
+                    label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+                    child: Icon(i.selectedIcon),
+                  ),
+                  label: i.label,
+                );
+              }
+              return NavigationDestination(
                 icon: Icon(i.icon),
                 selectedIcon: Icon(i.selectedIcon),
                 label: i.label,
-              ),
-            )
+              );
+            })
             .toList(growable: false),
       ),
     );

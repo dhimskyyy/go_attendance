@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../../services/supabase_service.dart';
@@ -68,21 +70,52 @@ class NotificationRemoteDataSource implements NotificationDataSource {
   }
 
   @override
-  Stream<List<NotificationModel>> watchNotifications() async* {
-    while (true) {
+  Stream<List<NotificationModel>> watchNotifications() {
+    final controller = StreamController<List<NotificationModel>>();
+    final userId = _supabase.auth.currentUser?.id;
+
+    if (userId == null) {
+      controller.add([]);
+      controller.close();
+      return controller.stream;
+    }
+
+    Future<void> fetchAndEmit() async {
       try {
         final List<Map<String, dynamic>> rows = await _supabase
             .table('notifications')
             .select()
+            .eq('user_id', userId)
             .order('created_at', ascending: false)
             .limit(50);
-
-        yield rows.map(NotificationModel.fromJson).toList();
-
-        await Future.delayed(const Duration(seconds: 5));
+        controller.add(rows.map(NotificationModel.fromJson).toList());
       } catch (_) {
-        await Future.delayed(const Duration(seconds: 10));
+        controller.add([]);
       }
     }
+
+    final channel = _supabase.channel('notifications:$userId');
+
+    channel
+        .onPostgresChanges(
+          event: sb.PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'notifications',
+          filter: sb.PostgresChangeFilter(
+            type: sb.PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (_) => fetchAndEmit(),
+        )
+        .subscribe((_, __) {});
+
+    fetchAndEmit();
+
+    controller.onCancel = () {
+      _supabase.client.removeChannel(channel);
+    };
+
+    return controller.stream;
   }
 }
