@@ -1,8 +1,5 @@
-import 'package:flutter/foundation.dart';
-
 import '../../../../core/constants/enums.dart';
 
-@immutable
 class TodayAttendance {
   const TodayAttendance({
     required this.attendanceDate,

@@ -14,24 +14,20 @@ class ChangePasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
-  late TextEditingController _currentPasswordController;
   late TextEditingController _newPasswordController;
   late TextEditingController _confirmPasswordController;
-  bool _showCurrentPassword = false;
   bool _showNewPassword = false;
   bool _showConfirmPassword = false;
 
   @override
   void initState() {
     super.initState();
-    _currentPasswordController = TextEditingController();
     _newPasswordController = TextEditingController();
     _confirmPasswordController = TextEditingController();
   }
 
   @override
   void dispose() {
-    _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -56,27 +52,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                controller: _currentPasswordController,
-                obscureText: !_showCurrentPassword,
-                decoration: InputDecoration(
-                  label: const Text('Password Saat Ini'),
-                  hintText: 'Masukkan password saat ini',
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _showCurrentPassword
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                    ),
-                    onPressed: () {
-                      setState(
-                        () => _showCurrentPassword = !_showCurrentPassword,
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
               TextField(
                 controller: _newPasswordController,
                 obscureText: !_showNewPassword,

@@ -133,20 +133,19 @@ Deno.serve(async (request) => {
     for (const row of rows ?? []) {
       if (inReminderWindow) {
         const inserted = await insertLog(service, {
-          related_attendance_id: row.id,
-          school_id: row.school_id,
-          user_id: row.teacher_id,
+          attendance_id: row.id,
           notification_type: "checkout_reminder",
-          local_date: local.date,
-          cycle_key: `${local.date}:checkout_reminder`,
+          school_id: row.school_id,
+          notification_date: local.date,
+          cycle_key: `${local.hour.toString().padStart(2, "0")}:${local.minute < 15 ? "00" : local.minute < 30 ? "15" : local.minute < 45 ? "30" : "45"}`,
         });
 
         if (inserted) {
           await insertNotification(service, {
             user_id: row.teacher_id,
             type: "checkout_reminder",
-            title: "Don't forget to check out",
-            body: "You haven't checked out yet. Tap to check out.",
+            title: "Don\'t forget to check out",
+            body: "You haven\'t checked out yet. Tap to check out.",
             related_attendance_id: row.id,
           });
           summary.reminders_inserted += 1;
@@ -175,12 +174,11 @@ Deno.serve(async (request) => {
         summary.auto_checked_out += 1;
 
         const inserted = await insertLog(service, {
-          related_attendance_id: row.id,
-          school_id: row.school_id,
-          user_id: row.teacher_id,
+          attendance_id: row.id,
           notification_type: "auto_checkout",
-          local_date: local.date,
-          cycle_key: `${local.date}:auto_checkout`,
+          school_id: row.school_id,
+          notification_date: local.date,
+          cycle_key: "auto-04:00",
         });
 
         if (inserted) {

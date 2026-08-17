@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/error/failures.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -44,6 +45,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           .forgotPassword(_emailCtrl.text.trim());
       if (!mounted) return;
       setState(() => _phase = _Phase.sent);
+    } on AuthFailure catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.error;
+        _errorMessage = e.message;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/enums.dart';
-import '../../../../core/extensions/enum_ext.dart';
-import '../../../../shared/widgets/empty_state.dart';
+import '../../../../core/error/failures.dart';
 import '../../../../shared/widgets/error_retry.dart';
-import '../../../../shared/widgets/status_chip.dart';
 import '../../data/providers/history_data_providers.dart';
 import '../widgets/attendance_detail_widgets.dart';
 
@@ -24,7 +21,7 @@ class AttendanceDetailScreen extends ConsumerWidget {
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => ErrorRetry(
-          message: error.toString(),
+          message: error is Failure ? error.message : error.toString(),
           onRetry: () async {
             ref.invalidate(_attendanceDetailProvider(attendanceId));
           },

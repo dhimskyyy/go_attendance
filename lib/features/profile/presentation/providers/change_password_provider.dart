@@ -6,7 +6,7 @@ import '../../domain/usecases/profile_usecases.dart';
 
 class ChangePasswordNotifier extends AutoDisposeAsyncNotifier<void> {
   @override
-  Future<void> build() async => null;
+  Future<void> build() async {}
 
   Future<void> changePassword({required String newPassword}) async {
     state = const AsyncValue.loading();
@@ -14,7 +14,7 @@ class ChangePasswordNotifier extends AutoDisposeAsyncNotifier<void> {
     try {
       final result = await ref
           .read(changePasswordUseCaseProvider)
-          .call(currentPassword: '', newPassword: newPassword);
+          .call(newPassword: newPassword);
 
       state = result.fold(
         (failure) => AsyncValue.error(failure, StackTrace.current),

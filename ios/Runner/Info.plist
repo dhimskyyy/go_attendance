@@ -72,5 +72,20 @@
 	<string>This app needs access to location to verify your attendance.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>This app needs camera access for face liveness verification during check-in and check-out.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs photo library access to select a profile picture.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>This app needs photo library access to save cropped images.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.goattendance.goattendance</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../../services/storage_service.dart';
 import '../../../../services/supabase_service.dart';
 import '../../../auth/data/models/profile_model.dart';
 
@@ -11,6 +10,7 @@ abstract interface class ProfileDataSource {
 
   Future<ProfileModel> updateProfile({
     required String fullName,
+    required String nip,
     required String phone,
     required String position,
     String? avatarUrl,
@@ -29,12 +29,9 @@ abstract interface class ProfileDataSource {
 class ProfileRemoteDataSource implements ProfileDataSource {
   ProfileRemoteDataSource({
     required SupabaseService supabase,
-    required StorageService storage,
-  }) : _supabase = supabase,
-       _storage = storage;
+  }) : _supabase = supabase;
 
   final SupabaseService _supabase;
-  final StorageService _storage;
 
   @override
   Future<ProfileModel> getProfile() async {
@@ -59,6 +56,7 @@ class ProfileRemoteDataSource implements ProfileDataSource {
   @override
   Future<ProfileModel> updateProfile({
     required String fullName,
+    required String nip,
     required String phone,
     required String position,
     String? avatarUrl,
@@ -70,6 +68,7 @@ class ProfileRemoteDataSource implements ProfileDataSource {
 
     final Map<String, dynamic> updates = {
       'full_name': fullName,
+      'nip': nip.isNotEmpty ? nip : null,
       'phone': phone,
       'position': position,
       'updated_at': DateTime.now().toIso8601String(),
@@ -101,11 +100,7 @@ class ProfileRemoteDataSource implements ProfileDataSource {
     await _supabase.storage
         .from('avatars')
         .uploadBinary(path, Uint8List.fromList(bytes));
-
-    final String publicUrl = _supabase.storage
-        .from('avatars')
-        .getPublicUrl(path);
-    return publicUrl;
+    return path;
   }
 
   @override

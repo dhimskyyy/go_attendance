@@ -65,6 +65,7 @@ dependencies:
   # Logging & image cache
   logger: ^2.4.0
   cached_network_image: ^3.3.1
+  image_cropper: ^12.2.1
 
 dev_dependencies:
   flutter_test:

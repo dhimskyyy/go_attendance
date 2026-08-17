@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../../../core/error/failures.dart';
 import '../entities/school.dart';
@@ -27,7 +26,6 @@ abstract interface class HomeRepository {
   });
 }
 
-@immutable
 class MonthlySummary {
   const MonthlySummary({
     required this.month,

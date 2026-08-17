@@ -24,6 +24,7 @@ import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../shared/widgets/main_shell.dart';
 import '../constants/enums.dart';
@@ -60,6 +61,11 @@ class GoAttendanceRouter {
         path: Routes.forgot,
         name: 'forgot',
         builder: (_, __) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: Routes.resetPassword,
+        name: 'reset_password',
+        builder: (_, __) => const ResetPasswordScreen(),
       ),
       ShellRoute(
         builder: (_, __, Widget child) => MainShell(child: child),
@@ -156,6 +162,11 @@ class GoAttendanceRouter {
             path: Routes.adminStats,
             name: 'admin_stats',
             builder: (_, __) => const AdminStatsScreen(),
+          ),
+          GoRoute(
+            path: Routes.adminProfile,
+            name: 'admin_profile',
+            builder: (_, __) => const ProfileScreen(),
           ),
         ],
       ),

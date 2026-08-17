@@ -1,9 +1,6 @@
-import 'package:flutter/foundation.dart';
-
 import '../../../../core/constants/enums.dart';
 import '../../domain/entities/attendance_history_item.dart';
 
-@immutable
 class AttendanceHistoryModel {
   const AttendanceHistoryModel({
     required this.id,
@@ -45,8 +42,8 @@ class AttendanceHistoryModel {
         (json['status'] as String?) ?? 'present',
       ),
       isLate: (json['is_late'] as bool?) ?? false,
-      distanceM: json['distance_m'] as int?,
-      workingDurationMin: json['working_duration_min'] as int?,
+      distanceM: _asInt(json['distance_m']),
+      workingDurationMin: _asInt(json['working_duration_min']),
       checkInPhotoUrl: json['check_in_photo_url'] as String?,
       checkOutPhotoUrl: json['check_out_photo_url'] as String?,
       processingStatus: ProcessingStatus.fromWire(
@@ -103,5 +100,12 @@ class AttendanceHistoryModel {
     final String m = d.month.toString().padLeft(2, '0');
     final String day = d.day.toString().padLeft(2, '0');
     return '$y-$m-$day';
+  }
+
+  static int? _asInt(Object? value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString());
   }
 }

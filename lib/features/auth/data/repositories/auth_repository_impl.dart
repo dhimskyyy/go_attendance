@@ -68,12 +68,20 @@ class AuthRepositoryImpl implements AuthRepository {
       return const Right<Failure, Unit>(unit);
     } catch (e, st) {
       AppLogger.error('auth', e, st);
-      // Privacy: never reveal whether the email is registered (PRD §10.4).
-      // Swallow non-fatal errors and report success.
-      if (e.toString().contains('SocketException') ||
-          e.toString().contains('Network')) {
+      final String msg = e.toString();
+      // Surface network errors so the user can retry.
+      if (msg.contains('SocketException') || msg.contains('Network')) {
         return Left<Failure, Unit>(ErrorMapper.toFailure(e, st));
       }
+      // Surface rate-limit errors (429) — the user must wait.
+      if (msg.contains('rate_limit') || msg.contains('429')) {
+        return Left<Failure, Unit>(
+          const AuthFailure(
+            'Terlalu banyak percobaan. Silakan tunggu beberapa jam lalu coba lagi.',
+          ),
+        );
+      }
+      // Privacy: swallow other errors to prevent email enumeration (PRD §10.4).
       return const Right<Failure, Unit>(unit);
     }
   }

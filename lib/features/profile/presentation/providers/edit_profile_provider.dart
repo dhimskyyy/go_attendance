@@ -4,31 +4,31 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/utils/logger.dart';
-import '../../../auth/domain/entities/profile.dart';
+import '../../../../services/supabase_service.dart';
 import '../../data/providers/profile_data_providers.dart';
 import '../../domain/usecases/profile_usecases.dart';
 
 class EditProfileNotifier extends AutoDisposeAsyncNotifier<void> {
   @override
-  Future<void> build() async => null;
+  Future<void> build() async {}
 
   Future<void> updateProfile({
     required String fullName,
+    required String nip,
     required String phone,
-    required String position,
     required XFile? avatarFile,
   }) async {
     state = const AsyncValue.loading();
 
     try {
-      String? avatarUrl;
+      String? avatarPath;
       if (avatarFile != null) {
         final bytes = await avatarFile.readAsBytes();
         final uploadResult = await ref
             .read(uploadAvatarUseCaseProvider)
             .call(bytes: bytes);
 
-        avatarUrl = uploadResult.fold((failure) => null, (url) => url);
+        avatarPath = uploadResult.fold((failure) => null, (path) => path);
       }
 
       final result = await ref
@@ -36,9 +36,10 @@ class EditProfileNotifier extends AutoDisposeAsyncNotifier<void> {
           .call(
             UpdateProfileInput(
               fullName: fullName,
+              nip: nip,
               phone: phone,
-              position: position,
-              avatarUrl: avatarUrl,
+              position: 'Guru',
+              avatarUrl: avatarPath,
             ),
           );
 
@@ -59,7 +60,10 @@ final editProfileControllerProvider =
     );
 
 final uploadAvatarUseCaseProvider = Provider((ref) {
-  return _UploadAvatarUseCase(ref.watch(profileRepositoryProvider));
+  return _UploadAvatarUseCase(
+    ref.watch(profileRepositoryProvider),
+    ref.watch(supabaseServiceProvider),
+  );
 });
 
 final updateProfileUseCaseProvider = Provider((ref) {
@@ -67,13 +71,18 @@ final updateProfileUseCaseProvider = Provider((ref) {
 });
 
 class _UploadAvatarUseCase {
-  _UploadAvatarUseCase(this._repository);
+  _UploadAvatarUseCase(this._repository, this._supabase);
   final dynamic _repository;
+  final SupabaseService _supabase;
 
   Future<Either<Failure, String>> call({required List<int> bytes}) async {
     try {
+      final userId = _supabase.currentUserId;
+      if (userId == null) {
+        return Left(ServerFailure('No authenticated user'));
+      }
       return await _repository.uploadAvatar(
-        userId: 'current_user',
+        userId: userId,
         bytes: bytes,
       );
     } catch (e, st) {

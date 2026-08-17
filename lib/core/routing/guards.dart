@@ -13,6 +13,7 @@ class RouteGuards {
     Routes.login,
     Routes.register,
     Routes.forgot,
+    Routes.resetPassword,
   };
 
   static String? redirect(Ref ref, GoRouterState state) {

@@ -1,10 +1,7 @@
-import 'package:flutter/foundation.dart';
-
 import '../../../../core/constants/enums.dart';
 import '../../domain/entities/school.dart';
 import '../../domain/entities/today_attendance.dart';
 
-@immutable
 class SchoolModel {
   const SchoolModel({
     required this.id,
@@ -70,7 +67,6 @@ class SchoolModel {
   };
 }
 
-@immutable
 class TodayAttendanceModel {
   const TodayAttendanceModel({
     required this.attendanceDate,

@@ -1,9 +1,6 @@
-import 'package:flutter/foundation.dart';
-
 import '../../../../core/constants/enums.dart';
 import '../../domain/entities/attendance.dart';
 
-@immutable
 class AttendanceModel {
   const AttendanceModel({
     required this.id,

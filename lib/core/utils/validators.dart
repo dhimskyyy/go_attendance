@@ -17,7 +17,8 @@ class Validators {
 
   static bool isValidPhone(String value) => _phoneRegex.hasMatch(value);
 
-  static bool isValidNip(String value) => _nipRegex.hasMatch(value);
+  static bool isValidNip(String value) =>
+      _nipRegex.hasMatch(value.trim());
 
   static bool isNonEmpty(String? value) =>
       value != null && value.trim().isNotEmpty;

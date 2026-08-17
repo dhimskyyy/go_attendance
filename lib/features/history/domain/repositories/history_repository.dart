@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../../../core/constants/enums.dart';
 import '../../../../core/error/failures.dart';
@@ -26,7 +25,6 @@ abstract interface class HistoryRepository {
   });
 }
 
-@immutable
 class HistoryQuery {
   const HistoryQuery({
     required this.range,

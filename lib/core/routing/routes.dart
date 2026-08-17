@@ -8,6 +8,7 @@ class Routes {
   static const String login = '/login';
   static const String register = '/register';
   static const String forgot = '/forgot';
+  static const String resetPassword = '/reset-password';
 
   // Teacher shell
   static const String home = '/home';
@@ -33,6 +34,7 @@ class Routes {
   static const String adminTeacherDetail = '/admin/teacher/:id';
   static const String adminRecap = '/admin/recap';
   static const String adminStats = '/admin/stats';
+  static const String adminProfile = '/admin/profile';
 
   // Helpers
   static String attendanceDetailFor(String id) => '/attendance/$id';

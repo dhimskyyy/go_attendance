@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/enums.dart';
-import '../../../../core/extensions/enum_ext.dart';
 import '../../domain/entities/attendance_history_item.dart';
 
 class HistoryListItem extends StatelessWidget {

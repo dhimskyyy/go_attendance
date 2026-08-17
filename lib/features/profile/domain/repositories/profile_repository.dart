@@ -8,6 +8,7 @@ abstract interface class ProfileRepository {
 
   Future<Either<Failure, Profile>> updateProfile({
     required String fullName,
+    required String nip,
     required String phone,
     required String position,
     String? avatarUrl,
@@ -19,7 +20,6 @@ abstract interface class ProfileRepository {
   });
 
   Future<Either<Failure, void>> changePassword({
-    required String currentPassword,
     required String newPassword,
   });
 

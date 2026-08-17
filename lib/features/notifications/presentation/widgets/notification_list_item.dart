@@ -19,7 +19,7 @@ class NotificationListItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       color: notification.isRead
           ? null
-          : Theme.of(context).colorScheme.primaryContainer.withOpacity(0.1),
+          : Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.1),
       child: ListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

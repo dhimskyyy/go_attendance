@@ -1,8 +1,5 @@
-import 'package:flutter/foundation.dart';
-
 import '../../../../core/constants/enums.dart';
 
-@immutable
 class NotificationItem {
   const NotificationItem({
     required this.id,

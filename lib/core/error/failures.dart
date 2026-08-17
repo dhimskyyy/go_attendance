@@ -13,6 +13,9 @@ import 'package:flutter/foundation.dart';
 sealed class Failure {
   const Failure(this.message);
   final String message;
+
+  @override
+  String toString() => message;
 }
 
 class NetworkFailure extends Failure {

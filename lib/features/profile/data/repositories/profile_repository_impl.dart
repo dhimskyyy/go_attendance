@@ -32,6 +32,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<Either<Failure, Profile>> updateProfile({
     required String fullName,
+    required String nip,
     required String phone,
     required String position,
     String? avatarUrl,
@@ -39,6 +40,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     try {
       final updated = await _remote.updateProfile(
         fullName: fullName,
+        nip: nip,
         phone: phone,
         position: position,
         avatarUrl: avatarUrl,
@@ -56,11 +58,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
     required List<int> bytes,
   }) async {
     try {
-      final String url = await _remote.uploadAvatar(
+      final String path = await _remote.uploadAvatar(
         userId: userId,
         bytes: bytes,
       );
-      return Right<Failure, String>(url);
+      return Right<Failure, String>(path);
     } catch (e, st) {
       AppLogger.error('profile.avatar_upload', e, st);
       return Left<Failure, String>(ErrorMapper.toFailure(e, st));
@@ -69,7 +71,6 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<Either<Failure, void>> changePassword({
-    required String currentPassword,
     required String newPassword,
   }) async {
     try {

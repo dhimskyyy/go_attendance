@@ -54,7 +54,11 @@ class AuthRemoteDataSource {
   }
 
   Future<void> forgotPassword({required String email}) async {
-    await _supabase.auth.resetPasswordForEmail(email);
+    const String redirectTo = 'com.goattendance.goattendance://reset-password';
+    await _supabase.auth.resetPasswordForEmail(
+      email,
+      redirectTo: redirectTo,
+    );
   }
 
   Future<void> signOut() async {

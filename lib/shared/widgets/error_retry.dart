@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/error/failures.dart';
 import '../../core/theme/spacing.dart';
+import '../../features/auth/presentation/widgets/failure_messages.dart';
 
 class ErrorRetry extends StatelessWidget {
   const ErrorRetry({required this.message, required this.onRetry, super.key});
@@ -22,11 +24,11 @@ class ErrorRetry extends StatelessWidget {
               color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+              Text(
+                _displayMessage(message),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             const SizedBox(height: AppSpacing.md),
             OutlinedButton.icon(
               onPressed: () async => onRetry(),
@@ -38,4 +40,9 @@ class ErrorRetry extends StatelessWidget {
       ),
     );
   }
+}
+
+String _displayMessage(Object message) {
+  if (message is Failure) return FailureMessages.toMessage(message);
+  return message.toString();
 }

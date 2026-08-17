@@ -73,10 +73,19 @@ class AuthController extends AsyncNotifier<Profile?> {
 
   Future<void> forgotPassword(String email) async {
     final ForgotPassword forgot = ref.read(forgotPasswordUseCaseProvider);
-    // Forgot-password is fire-and-forget: it always returns success to the UI
-    // (PRD §10.4 — no account enumeration). Errors are still surfaced via
-    // a separate provider for diagnostics.
-    await forgot(email);
+    final result = await forgot(email);
+    // Surface rate-limit / network errors so the UI can show a message.
+    // Other errors are swallowed to prevent email enumeration (PRD §10.4).
+    result.fold(
+      (failure) {
+        if (failure is! AuthFailure || !failure.message.contains('Tunggu')) {
+          // Non-rate-limit failures are swallowed for privacy.
+          return;
+        }
+        throw failure;
+      },
+      (_) {},
+    );
   }
 
   Future<void> signOut() async {

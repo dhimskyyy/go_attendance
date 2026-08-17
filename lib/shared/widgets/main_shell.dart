@@ -62,6 +62,7 @@ class MainShell extends ConsumerWidget {
       Icons.assessment,
       'Recap',
     ),
+    _NavItem(Routes.adminProfile, Icons.person_outline, Icons.person, 'Profile'),
   ];
 
   @override
@@ -70,11 +71,7 @@ class MainShell extends ConsumerWidget {
         ? _adminItems
         : _teacherItems;
     final String location = GoRouterState.of(context).matchedLocation;
-
-    int currentIndex = items.indexWhere(
-      (_NavItem i) => location.startsWith(i.path),
-    );
-    if (currentIndex < 0) currentIndex = 0;
+    final int currentIndex = _selectedIndex(location, items);
 
     return Scaffold(
       body: child,
@@ -110,6 +107,29 @@ class MainShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+int _selectedIndex(String location, List<_NavItem> items) {
+  int currentIndex = 0;
+  int bestLen = -1;
+  for (int i = 0; i < items.length; i++) {
+    final String path = items[i].path;
+    if (!_matchesLocation(location, path)) continue;
+    if (path.length > bestLen) {
+      bestLen = path.length;
+      currentIndex = i;
+    }
+  }
+  return currentIndex;
+}
+
+bool _matchesLocation(String location, String path) {
+  if (location == path || location.startsWith('$path/')) return true;
+  if (path == Routes.adminTeachers &&
+      location.startsWith('/admin/teacher/')) {
+    return true;
+  }
+  return false;
 }
 
 class _NavItem {

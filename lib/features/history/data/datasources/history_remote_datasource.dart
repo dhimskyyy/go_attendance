@@ -52,13 +52,23 @@ class HistoryRemoteDataSource implements HistoryDataSource {
   Future<AttendanceHistoryModel?> fetchAttendanceDetail({
     required String attendanceId,
   }) async {
-    final List<Map<String, dynamic>> rows = await _supabase
+    Map<String, dynamic>? row = await _supabase
         .table('attendance')
         .select()
-        .eq('id', attendanceId);
+        .eq('id', attendanceId)
+        .maybeSingle();
 
-    if (rows.isEmpty) return null;
-    return AttendanceHistoryModel.fromJson(rows.first);
+    // Admin same-school reads can be empty on public.attendance until
+    // 0021_fix_attendance_admin_select is applied. The admin view joins
+    // attendance + profiles and already works for dashboard / today.
+    row ??= await _supabase
+        .table('v_attendance_admin')
+        .select()
+        .eq('id', attendanceId)
+        .maybeSingle();
+
+    if (row == null) return null;
+    return AttendanceHistoryModel.fromJson(row);
   }
 
   @override
