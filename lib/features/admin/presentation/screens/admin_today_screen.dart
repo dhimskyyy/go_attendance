@@ -6,6 +6,7 @@ import '../../../../core/constants/enums.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_retry.dart';
+import '../../../../shared/widgets/signed_avatar.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_loading.dart';
@@ -63,7 +64,7 @@ class _AdminTodayScreenState extends ConsumerState<AdminTodayScreen> {
                     itemBuilder: (_, index) {
                       final item = visible[index];
                       return ListTile(
-                        leading: CircleAvatar(backgroundImage: item.teacherAvatarUrl == null ? null : NetworkImage(item.teacherAvatarUrl!), child: item.teacherAvatarUrl == null ? const Icon(Icons.person) : null),
+                        leading: SignedAvatar(path: item.teacherAvatarUrl, radius: 24),
                         title: Text(item.teacherName),
                         subtitle: Text('${item.teacherNip ?? '-'} · ${item.distanceM ?? 0} m'),
                         trailing: StatusChip(status: item.status, processingStatus: item.processingStatus),

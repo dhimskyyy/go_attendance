@@ -153,6 +153,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                             ? Icons.visibility
                             : Icons.visibility_off,
                       ),
+                      tooltip: _obscurePassword ? 'Tampilkan password' : 'Sembunyikan password',
                       onPressed: () =>
                           setState(() => _obscurePassword = !_obscurePassword),
                     ),
@@ -182,6 +183,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                             ? Icons.visibility
                             : Icons.visibility_off,
                       ),
+                      tooltip: _obscureConfirm ? 'Tampilkan password' : 'Sembunyikan password',
                       onPressed: () =>
                           setState(() => _obscureConfirm = !_obscureConfirm),
                     ),

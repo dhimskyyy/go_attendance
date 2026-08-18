@@ -45,6 +45,8 @@ class ProfileModel {
     );
   }
 
+  Map<String, dynamic> toJson() => toInsertJson();
+
   Map<String, dynamic> toInsertJson() => <String, dynamic>{
     'id': id,
     'school_id': schoolId,

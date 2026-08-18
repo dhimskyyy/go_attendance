@@ -6,6 +6,7 @@ import '../../../../services/supabase_service.dart';
 import '../../../auth/data/models/profile_model.dart';
 
 abstract interface class ProfileDataSource {
+  String? get currentUserId;
   Future<ProfileModel> getProfile();
 
   Future<ProfileModel> updateProfile({
@@ -32,6 +33,9 @@ class ProfileRemoteDataSource implements ProfileDataSource {
   }) : _supabase = supabase;
 
   final SupabaseService _supabase;
+
+  @override
+  String? get currentUserId => _supabase.auth.currentUser?.id;
 
   @override
   Future<ProfileModel> getProfile() async {

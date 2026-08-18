@@ -5,6 +5,7 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../services/cache_service.dart';
 import '../../domain/entities/attendance.dart';
+import '../../domain/entities/attendance_validation.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../datasources/attendance_remote_datasource.dart';
 import '../models/attendance_model.dart';
@@ -66,6 +67,39 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
     } catch (e, st) {
       AppLogger.error('attendance.check_out', e, st);
       return Left<Failure, Attendance>(ErrorMapper.toFailure(e, st));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AttendanceValidation>> validateAttempt({
+    required double lat,
+    required double lng,
+    required int distanceM,
+    required DateTime checkInAt,
+    required String teacherId,
+  }) async {
+    try {
+      final Map<String, dynamic> data = await _remote.validateAttendance(
+        lat: lat,
+        lng: lng,
+        distanceM: distanceM,
+        checkInAt: checkInAt,
+        teacherId: teacherId,
+      );
+
+      final AttendanceValidation result = AttendanceValidation(
+        valid: (data['valid'] as bool?) ?? false,
+        status: (data['status'] as String?) ?? 'failed_location',
+        isLate: (data['is_late'] as bool?) ?? false,
+        distanceM: (data['distance_m'] as num?)?.round() ?? distanceM,
+        schoolTime: (data['school_time'] as String?) ?? '--:--',
+        timezone: (data['timezone'] as String?) ?? 'Asia/Jakarta',
+      );
+
+      return Right<Failure, AttendanceValidation>(result);
+    } catch (e, st) {
+      AppLogger.error('attendance.validate', e, st);
+      return Left<Failure, AttendanceValidation>(ErrorMapper.toFailure(e, st));
     }
   }
 

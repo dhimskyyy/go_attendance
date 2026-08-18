@@ -29,6 +29,9 @@ class ErrorMapper {
     if (error is StorageException) {
       return _mapStorage(error);
     }
+    if (error is FunctionsHttpException) {
+      return _mapFunctions(error);
+    }
     if (error is AppException) {
       return _mapApp(error);
     }
@@ -132,6 +135,26 @@ class ErrorMapper {
 
   static Failure _mapStorage(StorageException e) {
     return StorageFailure(e.message);
+  }
+
+  static Failure _mapFunctions(FunctionsHttpException e) {
+    final dynamic details = e.details;
+    if (details is Map && details['error'] is String) {
+      final String msg = details['error'] as String;
+      if (msg.toLowerCase().contains('forbidden') ||
+          msg.toLowerCase().contains('admin role') ||
+          msg.toLowerCase().contains('cross-school')) {
+        return const AuthFailure('You are not allowed to perform this action.');
+      }
+      if (e.status == 404) {
+        return const ServerFailure('Resource not found.');
+      }
+      return ServerFailure(msg);
+    }
+    if (e.status == 401) {
+      return const AuthFailure('Session expired. Please sign in again.');
+    }
+    return ServerFailure(e.toString());
   }
 
   static Failure _mapApp(AppException e) {

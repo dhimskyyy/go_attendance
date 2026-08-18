@@ -8,6 +8,8 @@ import 'package:go_attendance/features/admin/domain/entities/recap_item.dart';
 import 'package:go_attendance/features/admin/domain/entities/teacher_detail.dart';
 import 'package:go_attendance/features/admin/domain/entities/today_attendance_item.dart';
 import 'package:go_attendance/features/admin/domain/repositories/admin_repository.dart';
+import 'package:go_attendance/features/admin/domain/usecases/broadcast_announcement.dart';
+import 'package:go_attendance/features/admin/domain/usecases/get_admin_signed_photo_url.dart';
 import 'package:go_attendance/features/admin/domain/usecases/get_dashboard.dart';
 import 'package:go_attendance/features/admin/domain/usecases/get_monthly_stats.dart';
 import 'package:go_attendance/features/admin/domain/usecases/get_recap.dart';
@@ -57,6 +59,18 @@ class _FakeAdminRepository implements AdminRepository {
     if (failure != null) return Left(failure!);
     return Right(stats ?? const []);
   }
+
+  @override
+  Future<Either<Failure, int>> broadcastAnnouncement({required String title, required String body}) async {
+    if (failure != null) return Left(failure!);
+    return const Right(3);
+  }
+
+  @override
+  Future<Either<Failure, String>> getSignedPhotoUrl({required String photoPath}) async {
+    if (failure != null) return Left(failure!);
+    return Right('https://signed.example/photo.jpg');
+  }
 }
 
 void main() {
@@ -93,5 +107,29 @@ void main() {
     const auto = 1;
     final absent = (workingDays - (present + late + auto)).clamp(0, workingDays);
     expect(absent, 4);
+  });
+
+  test('BroadcastAnnouncement returns number of recipients', () async {
+    final result = await BroadcastAnnouncement(_FakeAdminRepository())
+        .call(title: 'Rapat', body: 'Besar');
+    expect(result.isRight(), isTrue);
+    result.fold((_) => fail('expected right'), (sent) => expect(sent, 3));
+  });
+
+  test('BroadcastAnnouncement surfaces failure', () async {
+    final result = await BroadcastAnnouncement(
+      _FakeAdminRepository(failure: const ServerFailure('down')),
+    ).call(title: 'Rapat', body: 'Besar');
+    expect(result.isLeft(), isTrue);
+  });
+
+  test('GetAdminSignedPhotoUrl returns signed url', () async {
+    final result = await GetAdminSignedPhotoUrl(_FakeAdminRepository())
+        .call(photoPath: 'u1/2026-08-18/checkin.jpg');
+    expect(result.isRight(), isTrue);
+    result.fold(
+      (_) => fail('expected right'),
+      (url) => expect(url, 'https://signed.example/photo.jpg'),
+    );
   });
 }

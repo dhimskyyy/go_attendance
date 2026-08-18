@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_retry.dart';
+import '../../../../shared/widgets/signed_avatar.dart';
 import '../../../../shared/widgets/stat_card.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../providers/admin_providers.dart';
@@ -24,7 +25,7 @@ class TeacherDetailScreen extends ConsumerWidget {
         error: (error, _) => ErrorRetry(message: error.toString(), onRetry: () async => ref.invalidate(teacherDetailProvider(id))),
         data: (data) => ListView(padding: const EdgeInsets.all(16), children: [
           Row(children: [
-            CircleAvatar(radius: 32, backgroundImage: data.avatarUrl == null ? null : NetworkImage(data.avatarUrl!), child: data.avatarUrl == null ? const Icon(Icons.person) : null),
+            SignedAvatar(path: data.avatarUrl, radius: 32),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(data.fullName, style: Theme.of(context).textTheme.titleLarge),

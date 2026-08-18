@@ -321,6 +321,68 @@ class AdminRemoteDataSource implements AdminDataSource {
         )
         .toList();
   }
+
+  @override
+  Future<int> broadcastAnnouncement({
+    required String title,
+    required String body,
+  }) async {
+    final sb.FunctionResponse response = await _supabase.invokeEdgeFunction(
+      'broadcast-announcement',
+      body: <String, String>{'title': title, 'body': body},
+    );
+
+    final Map<String, dynamic> data =
+        response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    if (response.status < 200 || response.status >= 300) {
+      throw sb.FunctionsHttpException(
+        status: response.status,
+        details: data['error'] ?? 'Broadcast failed',
+      );
+    }
+    final Object? error = data['error'];
+    if (error != null) {
+      throw sb.FunctionsHttpException(status: 400, details: error);
+    }
+
+    return (data['sent'] as int?) ?? 0;
+  }
+
+  @override
+  Future<String> getSignedPhotoUrl({required String photoPath}) async {
+    final sb.FunctionResponse response = await _supabase.invokeEdgeFunction(
+      'sign-photo-url',
+      body: <String, String>{'path': photoPath},
+    );
+
+    final Map<String, dynamic> data =
+        response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    if (response.status < 200 || response.status >= 300) {
+      throw sb.FunctionsHttpException(
+        status: response.status,
+        details: data['error'] ?? 'Sign photo url failed',
+      );
+    }
+    final Object? error = data['error'];
+    if (error != null) {
+      throw sb.FunctionsHttpException(status: 400, details: error);
+    }
+
+    final String? url = data['signedUrl'] as String?;
+    if (url == null) {
+      throw sb.FunctionsHttpException(
+        status: 404,
+        details: 'No signed url returned',
+      );
+    }
+    return url;
+  }
 }
 
 class _Tally {

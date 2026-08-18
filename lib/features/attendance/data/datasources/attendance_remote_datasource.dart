@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
 import '../../../../services/supabase_service.dart';
 import '../models/attendance_model.dart';
 
@@ -14,6 +16,14 @@ abstract interface class AttendanceDataSource {
     required double lat,
     required double lng,
     required String photoUrl,
+  });
+
+  Future<Map<String, dynamic>> validateAttendance({
+    required double lat,
+    required double lng,
+    required int distanceM,
+    required DateTime checkInAt,
+    required String teacherId,
   });
 }
 
@@ -60,5 +70,41 @@ class AttendanceRemoteDataSource implements AttendanceDataSource {
       },
     );
     return AttendanceModel.fromJson(response as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Map<String, dynamic>> validateAttendance({
+    required double lat,
+    required double lng,
+    required int distanceM,
+    required DateTime checkInAt,
+    required String teacherId,
+  }) async {
+    final response = await _supabase.invokeEdgeFunction(
+      'validate-attendance',
+      body: <String, dynamic>{
+        'lat': lat,
+        'lng': lng,
+        'distance_m': distanceM,
+        'check_in_at': checkInAt.toUtc().toIso8601String(),
+        'teacher_id': teacherId,
+      },
+    );
+
+    final Map<String, dynamic> data = response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    if (response.status < 200 || response.status >= 300) {
+      throw sb.FunctionsHttpException(
+        status: response.status,
+        details: data['error'] ?? 'Validation failed',
+      );
+    }
+    final Object? error = data['error'];
+    if (error != null) {
+      throw sb.FunctionsHttpException(status: 400, details: error);
+    }
+    return data;
   }
 }

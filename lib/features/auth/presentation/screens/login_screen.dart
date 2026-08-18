@@ -132,6 +132,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       icon: Icon(
                         _obscure ? Icons.visibility : Icons.visibility_off,
                       ),
+                      tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ),

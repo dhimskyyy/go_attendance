@@ -130,5 +130,52 @@ void main() {
       final Failure f = ErrorMapper.toFailure(StateError('boom'));
       expect(f, isA<UnknownFailure>());
     });
+
+    test('maps FunctionsHttpException admin forbidden to AuthFailure', () {
+      final Failure f = ErrorMapper.toFailure(
+        const FunctionsHttpException(
+          status: 403,
+          details: <String, dynamic>{'error': 'Admin role required'},
+        ),
+      );
+      expect(f, isA<AuthFailure>());
+    });
+
+    test('maps FunctionsHttpException cross-school to AuthFailure', () {
+      final Failure f = ErrorMapper.toFailure(
+        const FunctionsHttpException(
+          status: 403,
+          details: <String, dynamic>{'error': 'Cross-school access denied'},
+        ),
+      );
+      expect(f, isA<AuthFailure>());
+    });
+
+    test('maps FunctionsHttpException 404 to ServerFailure', () {
+      final Failure f = ErrorMapper.toFailure(
+        const FunctionsHttpException(
+          status: 404,
+          details: <String, dynamic>{'error': 'Photo not found'},
+        ),
+      );
+      expect(f, isA<ServerFailure>());
+    });
+
+    test('maps FunctionsHttpException generic error to ServerFailure', () {
+      final Failure f = ErrorMapper.toFailure(
+        const FunctionsHttpException(
+          status: 500,
+          details: <String, dynamic>{'error': 'insert failed'},
+        ),
+      );
+      expect(f, isA<ServerFailure>());
+    });
+
+    test('maps FunctionsHttpException 401 to AuthFailure', () {
+      final Failure f = ErrorMapper.toFailure(
+        const FunctionsHttpException(status: 401),
+      );
+      expect(f, isA<AuthFailure>());
+    });
   });
 }

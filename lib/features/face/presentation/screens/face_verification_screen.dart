@@ -240,6 +240,7 @@ class _FaceVerificationScreenState
           ),
           actions: <Widget>[
             TextButton(
+              style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(48, 48))),
               onPressed: () {
                 autoCloseTimer?.cancel();
                 Navigator.of(context).pop();

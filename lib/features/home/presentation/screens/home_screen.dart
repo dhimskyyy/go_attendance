@@ -402,6 +402,7 @@ class _ActionButtons extends ConsumerWidget {
           content: Text('Anda sudah check in hari ini pada tanggal $dateStr.'),
           actions: <Widget>[
             TextButton(
+              style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(48, 48))),
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Tutup'),
             ),

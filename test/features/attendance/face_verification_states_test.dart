@@ -11,6 +11,7 @@ import 'package:go_attendance/core/error/failures.dart';
 import 'package:go_attendance/core/theme/app_theme.dart';
 import 'package:go_attendance/features/attendance/data/providers/attendance_data_providers.dart';
 import 'package:go_attendance/features/attendance/domain/entities/attendance.dart';
+import 'package:go_attendance/features/attendance/domain/entities/attendance_validation.dart';
 import 'package:go_attendance/features/attendance/domain/repositories/attendance_repository.dart';
 import 'package:go_attendance/features/attendance/domain/usecases/submit_check_in.dart';
 import 'package:go_attendance/features/attendance/domain/usecases/submit_check_out.dart';
@@ -154,6 +155,24 @@ class _FakeAttendanceRepository implements AttendanceRepository {
           workingDurationMin: 552,
         ),
       );
+
+  @override
+  Future<Either<Failure, AttendanceValidation>> validateAttempt({
+    required double lat,
+    required double lng,
+    required int distanceM,
+    required DateTime checkInAt,
+    required String teacherId,
+  }) async => const Right(
+    AttendanceValidation(
+      valid: true,
+      status: 'present',
+      isLate: false,
+      distanceM: 50,
+      schoolTime: '07:00',
+      timezone: 'Asia/Jakarta',
+    ),
+  );
 }
 
 void main() {
@@ -259,6 +278,37 @@ void main() {
           findsOneWidget,
         );
         // Button must be re-enabled after error.
+        expect(find.text('Ambil Foto & Verifikasi'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'no-face result blocks submission and surfaces guidance (BR-17 fail-closed)',
+      (WidgetTester tester) async {
+        final _FakeFaceService face = _FakeFaceService()
+          ..nextResult = FaceResult(
+            passed: false,
+            jpegBytes: Uint8List(0),
+            detectedFaces: 0,
+            reason: 'Posisikan wajah Anda di tengah bingkai.',
+          );
+
+        await tester.pumpWidget(wrap(face: face));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        await tester.tap(find.text('Ambil Foto & Verifikasi'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // Guidance is shown and no success dialog appears.
+        expect(
+          find.text('Posisikan wajah Anda di tengah bingkai.'),
+          findsOneWidget,
+        );
+        expect(find.text('Presensi Berhasil'), findsNothing);
+        // Button is re-enabled for retry.
         expect(find.text('Ambil Foto & Verifikasi'), findsOneWidget);
       },
     );

@@ -12,13 +12,97 @@ import '../widgets/admin_loading.dart';
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
 
+  Future<void> _showBroadcastDialog(BuildContext context, WidgetRef ref) async {
+    final titleController = TextEditingController();
+    final bodyController = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Kirim Pengumuman'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              maxLength: 80,
+              decoration: const InputDecoration(
+                labelText: 'Judul',
+                hintText: 'Contoh: Rapat Guru',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: bodyController,
+              maxLines: 4,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'Isi',
+                hintText: 'Detail pengumuman…',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final title = titleController.text.trim();
+              final body = bodyController.text.trim();
+              if (title.isEmpty) return;
+              Navigator.of(dialogContext).pop();
+
+              final failure = await ref
+                  .read(broadcastAnnouncementNotifierProvider.notifier)
+                  .send(title: title, body: body);
+
+              if (!dialogContext.mounted && !context.mounted) return;
+              if (context.mounted) {
+                final messenger = ScaffoldMessenger.of(context);
+                if (failure == null) {
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('Pengumuman berhasil dikirim')),
+                  );
+                } else {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(failure.message)),
+                  );
+                }
+              }
+            },
+            child: const Text('Kirim'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboard = ref.watch(adminDashboardProvider);
+    final broadcastState = ref.watch(broadcastAnnouncementNotifierProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard Admin'),
         actions: [
+          if (broadcastState.inProgress)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            IconButton(
+              onPressed: () => _showBroadcastDialog(context, ref),
+              icon: const Icon(Icons.campaign_outlined),
+              tooltip: 'Kirim pengumuman',
+            ),
           IconButton(
             onPressed: () => context.push(Routes.adminStats),
             icon: const Icon(Icons.bar_chart_outlined),

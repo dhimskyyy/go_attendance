@@ -31,7 +31,7 @@ class _FakeCache implements CacheService {
 }
 
 class _MockDataSource implements AttendanceDataSource {
-  PostgrestException? errorToThrow;
+  Object? errorToThrow;
   AttendanceModel? returnModel;
 
   @override
@@ -54,6 +54,25 @@ class _MockDataSource implements AttendanceDataSource {
   }) async {
     if (errorToThrow != null) throw errorToThrow!;
     return returnModel!;
+  }
+
+  @override
+  Future<Map<String, dynamic>> validateAttendance({
+    required double lat,
+    required double lng,
+    required int distanceM,
+    required DateTime checkInAt,
+    required String teacherId,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return <String, dynamic>{
+      'valid': true,
+      'status': 'present',
+      'is_late': false,
+      'distance_m': 100,
+      'school_time': '07:00',
+      'timezone': 'Asia/Jakarta',
+    };
   }
 }
 
@@ -190,6 +209,42 @@ void main() {
           ValidationReason.noCheckIn,
         );
       }, (_) => fail('expected Left'));
+    });
+
+    test('validateAttempt maps valid result to AttendanceValidation', () async {
+      final result = await repo.validateAttempt(
+        lat: -6.2,
+        lng: 106.8,
+        distanceM: 120,
+        checkInAt: DateTime.utc(2026, 8, 18, 0, 0),
+        teacherId: 't1',
+      );
+
+      expect(result.isRight(), isTrue);
+      result.fold(
+        (_) => fail('expected Right'),
+        (validation) {
+          expect(validation.valid, isTrue);
+          expect(validation.status, 'present');
+          expect(validation.isLate, isFalse);
+          expect(validation.distanceM, 100);
+          expect(validation.schoolTime, '07:00');
+          expect(validation.timezone, 'Asia/Jakarta');
+        },
+      );
+    });
+
+    test('validateAttempt maps FunctionsHttpException to failure', () async {
+      remote.errorToThrow = const FunctionsHttpException(status: 403);
+      final result = await repo.validateAttempt(
+        lat: -6.2,
+        lng: 106.8,
+        distanceM: 120,
+        checkInAt: DateTime.utc(2026, 8, 18, 0, 0),
+        teacherId: 't1',
+      );
+
+      expect(result.isLeft(), isTrue);
     });
   });
 }

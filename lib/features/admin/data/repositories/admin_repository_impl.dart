@@ -208,4 +208,34 @@ class AdminRepositoryImpl implements AdminRepository {
       return Left<Failure, List<MonthlyStat>>(ErrorMapper.toFailure(e, st));
     }
   }
+
+  @override
+  Future<Either<Failure, int>> broadcastAnnouncement({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      final int sent = await _remote.broadcastAnnouncement(
+        title: title,
+        body: body,
+      );
+      return Right<Failure, int>(sent);
+    } catch (e, st) {
+      AppLogger.error('admin.broadcast', e, st);
+      return Left<Failure, int>(ErrorMapper.toFailure(e, st));
+    }
+  }
+
+  @override
+  Future<Either<Failure, String>> getSignedPhotoUrl({
+    required String photoPath,
+  }) async {
+    try {
+      final String url = await _remote.getSignedPhotoUrl(photoPath: photoPath);
+      return Right<Failure, String>(url);
+    } catch (e, st) {
+      AppLogger.error('admin.photo_url', e, st);
+      return Left<Failure, String>(ErrorMapper.toFailure(e, st));
+    }
+  }
 }

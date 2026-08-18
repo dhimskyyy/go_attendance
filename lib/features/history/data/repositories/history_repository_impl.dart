@@ -40,6 +40,28 @@ class HistoryRepositoryImpl implements HistoryRepository {
       limit: limit,
     );
 
+    // 1. Try local cache for first page only
+    if (offset == 0) {
+      try {
+        final List<AttendanceHistoryModel>? cached = await _local
+            .getCachedHistory(cacheKey: cacheKey);
+        if (cached != null) {
+          final List<AttendanceHistoryModel> filtered = _applyFilters(
+            cached,
+            statusFilter: statusFilter,
+            dateSearch: dateSearch,
+          );
+          return Right<Failure, (List<AttendanceHistoryItem>, bool hasMore)>((
+            filtered.map((m) => m.toEntity()).toList(),
+            false,
+          ));
+        }
+      } catch (e, st) {
+        AppLogger.error('history.cache_read', e, st);
+      }
+    }
+
+    // 2. Fetch remote
     try {
       final (start, end) = range.period;
       final List<AttendanceHistoryModel> rows = await _remote.fetchHistory(
@@ -55,6 +77,7 @@ class HistoryRepositoryImpl implements HistoryRepository {
           ? rows.sublist(0, limit)
           : rows;
 
+      // 3. Write-through to cache on first page
       if (offset == 0) {
         await _local.cacheHistory(cacheKey: cacheKey, items: items);
       }
@@ -71,21 +94,6 @@ class HistoryRepositoryImpl implements HistoryRepository {
       ));
     } catch (e, st) {
       AppLogger.error('history.get', e, st);
-      if (offset == 0) {
-        final List<AttendanceHistoryModel>? cached = await _local
-            .getCachedHistory(cacheKey: cacheKey);
-        if (cached != null) {
-          final List<AttendanceHistoryModel> filtered = _applyFilters(
-            cached,
-            statusFilter: statusFilter,
-            dateSearch: dateSearch,
-          );
-          return Right<Failure, (List<AttendanceHistoryItem>, bool hasMore)>((
-            filtered.map((m) => m.toEntity()).toList(),
-            false,
-          ));
-        }
-      }
       return Left<Failure, (List<AttendanceHistoryItem>, bool hasMore)>(
         ErrorMapper.toFailure(e, st),
       );

@@ -13,6 +13,8 @@ import '../../domain/entities/recap_item.dart';
 import '../../domain/entities/teacher_detail.dart';
 import '../../domain/entities/today_attendance_item.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../../domain/usecases/broadcast_announcement.dart';
+import '../../domain/usecases/get_admin_signed_photo_url.dart';
 import '../../domain/usecases/get_dashboard.dart';
 import '../../domain/usecases/get_monthly_stats.dart';
 import '../../domain/usecases/get_recap.dart';
@@ -50,6 +52,14 @@ final getRecapProvider = Provider<GetRecap>((ref) {
 
 final getMonthlyStatsProvider = Provider<GetMonthlyStats>((ref) {
   return GetMonthlyStats(ref.watch(adminRepositoryProvider));
+});
+
+final broadcastAnnouncementProvider = Provider<BroadcastAnnouncement>((ref) {
+  return BroadcastAnnouncement(ref.watch(adminRepositoryProvider));
+});
+
+final getAdminSignedPhotoUrlProvider = Provider<GetAdminSignedPhotoUrl>((ref) {
+  return GetAdminSignedPhotoUrl(ref.watch(adminRepositoryProvider));
 });
 
 final adminDashboardProvider = FutureProvider<AdminDashboard>((ref) async {
@@ -164,3 +174,45 @@ final monthlyStatsProvider = FutureProvider.family<List<MonthlyStat>, int>((
       );
   return result.fold((failure) => throw failure, (data) => data);
 });
+
+/// Resolves a private attendance photo into a signed URL through the
+/// `sign-photo-url` Edge Function, which enforces same-school admin access.
+final adminSignedPhotoUrlProvider = FutureProvider.autoDispose
+    .family<String, String>((ref, photoPath) async {
+  final result = await ref
+      .watch(getAdminSignedPhotoUrlProvider)
+      .call(photoPath: photoPath);
+  return result.fold((failure) => throw failure, (url) => url);
+});
+
+class BroadcastState {
+  const BroadcastState({required this.inProgress, this.sent});
+
+  final bool inProgress;
+  final int? sent;
+}
+
+class BroadcastNotifier extends Notifier<BroadcastState> {
+  @override
+  BroadcastState build() => const BroadcastState(inProgress: false);
+
+  Future<Failure?> send({required String title, required String body}) async {
+    state = const BroadcastState(inProgress: true);
+    final result = await ref
+        .read(broadcastAnnouncementProvider)
+        .call(title: title, body: body);
+    return result.fold(
+      (failure) {
+        state = const BroadcastState(inProgress: false);
+        return failure;
+      },
+      (sent) {
+        state = BroadcastState(inProgress: false, sent: sent);
+        return null;
+      },
+    );
+  }
+}
+
+final broadcastAnnouncementNotifierProvider =
+    NotifierProvider<BroadcastNotifier, BroadcastState>(BroadcastNotifier.new);

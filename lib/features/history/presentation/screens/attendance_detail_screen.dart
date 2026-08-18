@@ -80,7 +80,7 @@ class AttendanceDetailScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
-              PhotoViewer(url: item.checkInPhotoUrl!),
+              PhotoViewer(photoPath: item.checkInPhotoUrl!),
               const SizedBox(height: 24),
             ],
             if (item.checkOutPhotoUrl != null) ...[
@@ -89,7 +89,7 @@ class AttendanceDetailScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
-              PhotoViewer(url: item.checkOutPhotoUrl!),
+              PhotoViewer(photoPath: item.checkOutPhotoUrl!),
             ],
           ],
         ),

@@ -24,6 +24,21 @@ class SupabaseService {
     return _client.rpc(functionName, params: params);
   }
 
+  /// Invokes an Edge Function (e.g. `broadcast-announcement`,
+  /// `sign-photo-url`, `validate-attendance`). SDK surface stays confined to
+  /// this wrapper per TDD §2.7.
+  Future<FunctionResponse> invokeEdgeFunction(
+    String functionName, {
+    Map<String, String>? headers,
+    Object? body,
+  }) {
+    return _client.functions.invoke(
+      functionName,
+      headers: headers,
+      body: body,
+    );
+  }
+
   PostgrestQueryBuilder table(String name) => _client.from(name);
 
   SupabaseStorageClient get storage => _client.storage;

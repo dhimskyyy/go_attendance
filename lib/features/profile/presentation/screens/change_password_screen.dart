@@ -64,6 +64,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                           ? Icons.visibility
                           : Icons.visibility_off,
                     ),
+                    tooltip: _showNewPassword ? 'Tampilkan password' : 'Sembunyikan password',
                     onPressed: () {
                       setState(() => _showNewPassword = !_showNewPassword);
                     },
@@ -83,6 +84,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                           ? Icons.visibility
                           : Icons.visibility_off,
                     ),
+                    tooltip: _showConfirmPassword ? 'Tampilkan password' : 'Sembunyikan password',
                     onPressed: () {
                       setState(
                         () => _showConfirmPassword = !_showConfirmPassword,

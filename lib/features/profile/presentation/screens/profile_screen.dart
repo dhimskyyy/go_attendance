@@ -233,10 +233,12 @@ class _ActionButtons extends ConsumerWidget {
                   content: const Text('Anda yakin ingin logout?'),
                   actions: [
                     TextButton(
+                      style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(48, 48))),
                       onPressed: () => Navigator.pop(ctx, false),
                       child: const Text('Batal'),
                     ),
                     TextButton(
+                      style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(48, 48))),
                       onPressed: () => Navigator.pop(ctx, true),
                       child: const Text('Ya'),
                     ),

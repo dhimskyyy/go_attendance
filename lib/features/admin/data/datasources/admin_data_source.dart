@@ -38,4 +38,11 @@ abstract interface class AdminDataSource {
     required String schoolId,
     required int year,
   });
+
+  Future<int> broadcastAnnouncement({
+    required String title,
+    required String body,
+  });
+
+  Future<String> getSignedPhotoUrl({required String photoPath});
 }

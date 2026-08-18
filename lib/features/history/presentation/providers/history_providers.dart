@@ -98,3 +98,20 @@ class HistoryNotifier
 
 final historyNotifierProvider = AsyncNotifierProvider.autoDispose
     .family<HistoryNotifier, HistoryState, HistoryRange>(HistoryNotifier.new);
+
+/// Resolves a private attendance photo storage path into a short-lived signed
+/// URL so the UI can render it without exposing the raw path.
+final signedPhotoUrlProvider = FutureProvider.autoDispose.family<String, String>(
+  (ref, photoPath) async {
+    final useCase = ref.read(historyRepositoryProvider);
+    return useCase.getSignedPhotoUrl(photoPath: photoPath).then((result) {
+      return result.fold(
+        (failure) {
+          AppLogger.error('history.signed_photo_url', failure, StackTrace.current);
+          throw failure;
+        },
+        (url) => url,
+      );
+    });
+  },
+);

@@ -42,4 +42,13 @@ abstract interface class AdminRepository {
     required String schoolId,
     required int year,
   });
+
+  Future<Either<Failure, int>> broadcastAnnouncement({
+    required String title,
+    required String body,
+  });
+
+  Future<Either<Failure, String>> getSignedPhotoUrl({
+    required String photoPath,
+  });
 }

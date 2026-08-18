@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_retry.dart';
+import '../../../../shared/widgets/signed_avatar.dart';
 import '../../domain/entities/admin_teacher.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_loading.dart';
@@ -61,14 +62,7 @@ class _AdminTeachersScreenState extends ConsumerState<AdminTeachersScreen> {
                   itemBuilder: (_, i) {
                     final AdminTeacher t = items[i];
                     return ListTile(
-                      leading: CircleAvatar(
-                        backgroundImage: t.avatarUrl == null
-                            ? null
-                            : NetworkImage(t.avatarUrl!),
-                        child: t.avatarUrl == null
-                            ? const Icon(Icons.person)
-                            : null,
-                      ),
+                      leading: SignedAvatar(path: t.avatarUrl, radius: 24),
                       title: Text(t.fullName),
                       subtitle: Text('${t.nip ?? '-'} · ${t.position ?? '-'}'),
                       onTap: () =>

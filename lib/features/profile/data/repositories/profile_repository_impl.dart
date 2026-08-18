@@ -1,9 +1,11 @@
 import 'package:dartz/dartz.dart';
 
+import '../../../../core/config/app_constants.dart';
 import '../../../../core/error/error_mapper.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../services/cache_service.dart';
+import '../../../auth/data/models/profile_model.dart';
 import '../../../auth/domain/entities/profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasources/profile_remote_datasource.dart';
@@ -20,6 +22,41 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<Either<Failure, Profile>> getProfile() async {
+    final String userId = _currentUserId();
+
+    // 1. Try local cache
+    try {
+      final Map<String, dynamic>? localJson = _cache.getJson(
+        AppConstants.profileBox,
+        userId,
+      );
+      if (localJson != null) {
+        final ProfileModel localModel = ProfileModel.fromJson(localJson);
+        return Right<Failure, Profile>(localModel.toEntity());
+      }
+    } catch (e, st) {
+      AppLogger.error('profile.cache_read', e, st);
+    }
+
+    // 2. Fetch remote
+    final Either<Failure, Profile> remoteResult = await _fetchRemote();
+
+    // 3. Write-through to cache on success
+    return remoteResult.fold(
+      (Failure f) => remoteResult,
+      (Profile profile) {
+        try {
+          final ProfileModel model = ProfileModel.fromEntity(profile);
+          _cache.putJson(AppConstants.profileBox, userId, model.toJson());
+        } catch (e, st) {
+          AppLogger.error('profile.cache_write', e, st);
+        }
+        return Right<Failure, Profile>(profile);
+      },
+    );
+  }
+
+  Future<Either<Failure, Profile>> _fetchRemote() async {
     try {
       final profile = await _remote.getProfile();
       return Right<Failure, Profile>(profile.toEntity());
@@ -27,6 +64,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
       AppLogger.error('profile.get', e, st);
       return Left<Failure, Profile>(ErrorMapper.toFailure(e, st));
     }
+  }
+
+  String _currentUserId() {
+    return _remote.currentUserId ?? 'unknown';
   }
 
   @override
@@ -45,7 +86,15 @@ class ProfileRepositoryImpl implements ProfileRepository {
         position: position,
         avatarUrl: avatarUrl,
       );
-      return Right<Failure, Profile>(updated.toEntity());
+      final Profile profile = updated.toEntity();
+      // Write-through to cache
+      try {
+        final ProfileModel model = ProfileModel.fromEntity(profile);
+        _cache.putJson(AppConstants.profileBox, _currentUserId(), model.toJson());
+      } catch (e, st) {
+        AppLogger.error('profile.update_cache', e, st);
+      }
+      return Right<Failure, Profile>(profile);
     } catch (e, st) {
       AppLogger.error('profile.update', e, st);
       return Left<Failure, Profile>(ErrorMapper.toFailure(e, st));
