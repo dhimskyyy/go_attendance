@@ -86,6 +86,44 @@ void main() {
     expect(find.text('Guru Matematika'), findsOneWidget);
   });
 
+  testWidgets('renders Posisi as Admin for admin role', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentProfileSelectorProvider.overrideWithValue(
+            const Profile(
+              id: 'a1',
+              schoolId: 's1',
+              role: UserRole.admin,
+              fullName: 'Sari Admin',
+              email: 'admin@test.com',
+              position: 'Guru IPA',
+            ),
+          ),
+          profileFutureProvider.overrideWith(
+            (ref) async => const Profile(
+              id: 'a1',
+              schoolId: 's1',
+              role: UserRole.admin,
+              fullName: 'Sari Admin',
+              email: 'admin@test.com',
+              position: 'Guru IPA',
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const ProfileScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    // Even though the stored position says 'Guru IPA', admin role must render 'Admin'.
+    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Guru IPA'), findsNothing);
+  });
+
   testWidgets('shows action buttons', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

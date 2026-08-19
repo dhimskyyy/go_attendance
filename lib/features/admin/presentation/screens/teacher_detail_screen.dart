@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/routes.dart';
+import '../../../../core/theme/spacing.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_retry.dart';
 import '../../../../shared/widgets/signed_avatar.dart';
@@ -33,12 +34,20 @@ class TeacherDetailScreen extends ConsumerWidget {
             ])),
           ]),
           const SizedBox(height: 16),
-          GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), childAspectRatio: 1.8, children: [
-            StatCard(label: 'Hadir', value: '${data.presentCount}'),
-            StatCard(label: 'Telat', value: '${data.lateCount}'),
-            StatCard(label: 'Auto', value: '${data.autoCheckoutCount}'),
-            StatCard(label: 'Absen', value: '${data.absentCount}'),
-          ]),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: AppSpacing.md,
+            crossAxisSpacing: AppSpacing.md,
+            childAspectRatio: 1.6,
+            children: [
+              StatCard(label: 'Hadir', value: '${data.presentCount}', icon: Icons.check_circle, tone: Colors.green),
+              StatCard(label: 'Telat', value: '${data.lateCount}', icon: Icons.schedule, tone: Colors.orange),
+              StatCard(label: 'Auto', value: '${data.autoCheckoutCount}', icon: Icons.nightlight, tone: Colors.blueGrey),
+              StatCard(label: 'Absen', value: '${data.absentCount}', icon: Icons.person_off, tone: Colors.red),
+            ],
+          ),
           const SizedBox(height: 16),
           Text('Riwayat', style: Theme.of(context).textTheme.titleMedium),
           if (data.recentHistory.isEmpty)

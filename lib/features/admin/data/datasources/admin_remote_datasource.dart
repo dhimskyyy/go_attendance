@@ -19,6 +19,18 @@ String _formatDate(DateTime d) {
   return '$y-$m-$day';
 }
 
+int _workdaysInMonth(int year, int month) {
+  final int days = DateTime(year, month + 1, 0).day;
+  int workdays = 0;
+  for (int d = 1; d <= days; d++) {
+    final int weekday = DateTime(year, month, d).weekday;
+    if (weekday != DateTime.saturday && weekday != DateTime.sunday) {
+      workdays += 1;
+    }
+  }
+  return workdays;
+}
+
 class AdminRemoteDataSource implements AdminDataSource {
   AdminRemoteDataSource({required SupabaseService supabase})
     : _supabase = supabase;
@@ -287,38 +299,65 @@ class AdminRemoteDataSource implements AdminDataSource {
     final String start = '$year-01-01';
     final String end = '$year-12-31';
 
+    // Compute monthly stats on the fly from `attendance` (TDD §7.8: MVP can
+    // compute instead of relying on a pg_cron-refreshed materialized view).
     final List<Map<String, dynamic>> rows = await _supabase
-        .table('mv_monthly_stats')
-        .select('teacher_id, month, present_cnt, late_cnt, auto_cnt')
+        .table('attendance')
+        .select('status, is_late, processing_status')
         .eq('school_id', schoolId)
-        .gte('month', start)
-        .lte('month', end);
+        .gte('attendance_date', start)
+        .lte('attendance_date', end);
+
+    final List<Map<String, dynamic>> teacherRows = await _supabase
+        .table('profiles')
+        .select('id')
+        .eq('school_id', schoolId)
+        .eq('role', 'teacher')
+        .eq('is_active', true);
+
+    final int teacherCount = teacherRows.length;
 
     final Map<String, _MStat> byMonth = <String, _MStat>{};
     for (int m = 1; m <= 12; m++) {
       final String key = '$year-${m.toString().padLeft(2, '0')}-01';
-      byMonth[key] = _MStat(month: DateTime.parse(key));
+      byMonth[key] = _MStat(
+        month: DateTime.parse(key),
+        workdays: _workdaysInMonth(year, m),
+      );
     }
 
     for (final Map<String, dynamic> row in rows) {
-      final String month = row['month'] as String;
+      final String date = row['attendance_date'] as String? ?? '';
+      if (date.length < 7) continue;
+      final String month = '${date.substring(0, 7)}-01';
       final _MStat? s = byMonth[month];
       if (s == null) continue;
-      s.present += (row['present_cnt'] as int?) ?? 0;
-      s.late += (row['late_cnt'] as int?) ?? 0;
-      s.autoCheckout += (row['auto_cnt'] as int?) ?? 0;
+
+      final String status = (row['status'] as String?) ?? 'present';
+      final bool isLate = (row['is_late'] as bool?) ?? false;
+      final String proc = (row['processing_status'] as String?) ?? 'valid';
+      if (proc == 'failed_location') continue;
+
+      if (status == 'present' && !isLate) s.present += 1;
+      if (status == 'late' || (status == 'present' && isLate)) s.late += 1;
+      if (status == 'auto_checkout') s.autoCheckout += 1;
     }
 
     return byMonth.values
-        .map(
-          (s) => MonthlyStatModel(
+        .map((s) {
+          final int recorded = s.present + s.late + s.autoCheckout;
+          final int absent = (teacherCount * s.workdays - recorded).clamp(
+            0,
+            teacherCount * s.workdays,
+          );
+          return MonthlyStatModel(
             month: s.month,
             present: s.present,
             late: s.late,
             autoCheckout: s.autoCheckout,
-            absent: 0,
-          ),
-        )
+            absent: absent,
+          );
+        })
         .toList();
   }
 
@@ -401,9 +440,10 @@ class _Tally {
 }
 
 class _MStat {
-  _MStat({required this.month});
+  _MStat({required this.month, int? workdays}) : workdays = workdays ?? 0;
 
   final DateTime month;
+  final int workdays;
   int present = 0;
   int late = 0;
   int autoCheckout = 0;

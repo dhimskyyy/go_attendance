@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_constants.dart';
+import '../../../../core/constants/enums.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../services/storage_service.dart';
 import '../../../../shared/widgets/error_retry.dart';
@@ -38,7 +39,7 @@ class ProfileScreen extends ConsumerWidget {
               _InfoCard(label: 'Telepon', value: profileData.phone ?? '-'),
               _InfoCard(label: 'Email', value: profileData.email),
               _SchoolInfoCard(schoolId: profileData.schoolId),
-              _InfoCard(label: 'Posisi', value: profileData.position ?? 'Guru'),
+              _InfoCard(label: 'Posisi', value: profileData.role == UserRole.admin ? 'Admin' : (profileData.position ?? 'Guru')),
               const SizedBox(height: 24),
               _ActionButtons(profile: profile),
               const SizedBox(height: 24),

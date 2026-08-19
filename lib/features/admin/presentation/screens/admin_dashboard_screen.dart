@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/routes.dart';
+import '../../../../core/theme/spacing.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_retry.dart';
 import '../../../../shared/widgets/stat_card.dart';
@@ -127,7 +128,9 @@ class AdminDashboardScreen extends ConsumerWidget {
                 crossAxisCount: 2,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 1.65,
+                mainAxisSpacing: AppSpacing.md,
+                crossAxisSpacing: AppSpacing.md,
+                childAspectRatio: 1.6,
                 children: [
                   StatCard(label: 'Hadir', value: '${data.presentToday}', icon: Icons.check_circle, tone: Colors.green),
                   StatCard(label: 'Terlambat', value: '${data.lateToday}', icon: Icons.schedule, tone: Colors.orange),
