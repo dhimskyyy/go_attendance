@@ -8,9 +8,14 @@ import GoogleMaps
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // Google Maps API Key
-    GMSServices.provideAPIKey("AIzaSyAeroz1ZyItCVEpgXcXNquxbJPschunmV0")
-    
+    // Google Maps API key is injected into Info.plist at build time from the
+    // GOOGLE_MAPS_API_KEY --dart-define (see "Inject Google Maps API Key"
+    // build phase). Never hardcode it in source.
+    if let apiKey = Bundle.main.object(forInfoDictionaryKey: "GOOGLE_MAPS_API_KEY") as? String,
+       !apiKey.isEmpty {
+      GMSServices.provideAPIKey(apiKey)
+    }
+
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
