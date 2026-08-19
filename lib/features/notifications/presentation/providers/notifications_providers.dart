@@ -17,6 +17,26 @@ class NotificationsNotifier extends StreamNotifier<List<NotificationItem>> {
     ref.listen(_notificationsStreamProvider, (_, __) {}, fireImmediately: true);
     return ref.watch(notificationRepositoryProvider).watchNotifications();
   }
+
+  void markReadLocally(String notificationId) {
+    final List<NotificationItem>? current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(
+      current
+          .map(
+            (n) => n.id == notificationId ? n.copyWith(isRead: true) : n,
+          )
+          .toList(),
+    );
+  }
+
+  void removeLocally(String notificationId) {
+    final List<NotificationItem>? current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(
+      current.where((n) => n.id != notificationId).toList(),
+    );
+  }
 }
 
 class UnreadCountNotifier extends AutoDisposeAsyncNotifier<int> {

@@ -35,3 +35,11 @@ class GetUnreadCount {
 
   Future<Either<Failure, int>> call() async => _repository.getUnreadCount();
 }
+
+class DeleteNotification {
+  const DeleteNotification(this._repository);
+  final NotificationRepository _repository;
+
+  Future<Either<Failure, void>> call({required String notificationId}) async =>
+      _repository.deleteNotification(notificationId: notificationId);
+}

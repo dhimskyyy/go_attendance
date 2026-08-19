@@ -16,4 +16,8 @@ abstract interface class NotificationRepository {
   Future<Either<Failure, void>> markAsRead({required String notificationId});
 
   Future<Either<Failure, void>> markAllAsRead();
+
+  Future<Either<Failure, void>> deleteNotification({
+    required String notificationId,
+  });
 }

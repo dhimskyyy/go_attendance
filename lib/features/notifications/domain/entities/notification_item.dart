@@ -21,6 +21,17 @@ class NotificationItem {
   final DateTime createdAt;
   final String? attendanceId;
 
+  NotificationItem copyWith({bool? isRead}) => NotificationItem(
+    id: id,
+    userId: userId,
+    type: type,
+    title: title,
+    body: body,
+    isRead: isRead ?? this.isRead,
+    createdAt: createdAt,
+    attendanceId: attendanceId,
+  );
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

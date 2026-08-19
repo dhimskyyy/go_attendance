@@ -77,4 +77,17 @@ class NotificationRepositoryImpl implements NotificationRepository {
       return Left<Failure, void>(ErrorMapper.toFailure(e, st));
     }
   }
+
+  @override
+  Future<Either<Failure, void>> deleteNotification({
+    required String notificationId,
+  }) async {
+    try {
+      await _remote.deleteNotification(notificationId: notificationId);
+      return Right<Failure, void>(null);
+    } catch (e, st) {
+      AppLogger.error('notifications.delete', e, st);
+      return Left<Failure, void>(ErrorMapper.toFailure(e, st));
+    }
+  }
 }

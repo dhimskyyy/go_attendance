@@ -21,3 +21,11 @@ final notificationRepositoryProvider = Provider<NotificationRepository>(
 final markAllAsReadUseCaseProvider = Provider<MarkAllAsRead>(
   (ref) => MarkAllAsRead(ref.watch(notificationRepositoryProvider)),
 );
+
+final markAsReadUseCaseProvider = Provider<MarkAsRead>(
+  (ref) => MarkAsRead(ref.watch(notificationRepositoryProvider)),
+);
+
+final deleteNotificationUseCaseProvider = Provider<DeleteNotification>(
+  (ref) => DeleteNotification(ref.watch(notificationRepositoryProvider)),
+);

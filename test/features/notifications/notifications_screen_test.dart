@@ -94,6 +94,12 @@ class _FakeNotificationsBase extends StreamNotifier<List<NotificationItem>>
     implements NotificationsNotifier {
   @override
   Stream<List<NotificationItem>> build() => const Stream.empty();
+
+  @override
+  void markReadLocally(String notificationId) {}
+
+  @override
+  void removeLocally(String notificationId) {}
 }
 
 class _FakeNotificationsEmpty extends _FakeNotificationsBase {

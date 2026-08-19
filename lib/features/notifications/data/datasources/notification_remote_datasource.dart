@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../../../../core/utils/logger.dart';
 import '../../../../services/supabase_service.dart';
 import '../models/notification_model.dart';
 
@@ -16,6 +17,8 @@ abstract interface class NotificationDataSource {
   Future<void> markAsRead({required String notificationId});
 
   Future<void> markAllAsRead();
+
+  Future<void> deleteNotification({required String notificationId});
 
   Stream<List<NotificationModel>> watchNotifications();
 }
@@ -70,6 +73,14 @@ class NotificationRemoteDataSource implements NotificationDataSource {
   }
 
   @override
+  Future<void> deleteNotification({required String notificationId}) async {
+    await _supabase
+        .table('notifications')
+        .delete()
+        .eq('id', notificationId);
+  }
+
+  @override
   Stream<List<NotificationModel>> watchNotifications() {
     final controller = StreamController<List<NotificationModel>>();
     final userId = _supabase.auth.currentUser?.id;
@@ -81,16 +92,25 @@ class NotificationRemoteDataSource implements NotificationDataSource {
     }
 
     Future<void> fetchAndEmit() async {
-      try {
-        final List<Map<String, dynamic>> rows = await _supabase
-            .table('notifications')
-            .select()
-            .eq('user_id', userId)
-            .order('created_at', ascending: false)
-            .limit(50);
-        controller.add(rows.map(NotificationModel.fromJson).toList());
-      } catch (_) {
-        controller.add([]);
+      for (int attempt = 0; attempt < 3; attempt++) {
+        try {
+          final List<Map<String, dynamic>> rows = await _supabase
+              .table('notifications')
+              .select()
+              .eq('user_id', userId)
+              .order('created_at', ascending: false)
+              .limit(50);
+          controller.add(rows.map(NotificationModel.fromJson).toList());
+          return;
+        } catch (e, st) {
+          if (attempt < 2) {
+            await Future<void>.delayed(
+              Duration(milliseconds: 400 * (attempt + 1)),
+            );
+          } else {
+            AppLogger.error('notifications.realtime_fetch', e, st);
+          }
+        }
       }
     }
 
