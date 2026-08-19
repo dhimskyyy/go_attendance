@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../core/routing/app_router.dart';
 import '../core/routing/routes.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/logger.dart';
+import '../services/notification_service.dart';
 
 /// Root widget. Owns the [MaterialApp.router] and the application-wide theme.
 ///
@@ -26,7 +28,16 @@ class _GoAttendanceAppState extends ConsumerState<GoAttendanceApp> {
   @override
   void initState() {
     super.initState();
+    _configureNotificationHandling();
     _listenAuthState();
+  }
+
+  Future<void> _configureNotificationHandling() async {
+    final NotificationService service = ref.read(notificationServiceProvider);
+    await service.configureTapHandler((String route) {
+      final GoRouter router = ref.read(routerProvider).router;
+      router.push(route);
+    });
   }
 
   void _listenAuthState() {
@@ -44,7 +55,28 @@ class _GoAttendanceAppState extends ConsumerState<GoAttendanceApp> {
           router.go(Routes.resetPassword);
         }
       }
+
+      if (event == sb.AuthChangeEvent.signedIn ||
+          event == sb.AuthChangeEvent.initialSession) {
+        // Schedule the daily 05:30 / 15:30 reminders once the user is
+        // authenticated. They survive app termination (local notifications).
+        _scheduleReminders();
+      }
+
+      if (event == sb.AuthChangeEvent.signedOut) {
+        ref.read(notificationServiceProvider).cancelScheduledReminders();
+      }
     });
+  }
+
+  Future<void> _scheduleReminders() async {
+    try {
+      await ref
+          .read(notificationServiceProvider)
+          .scheduleDailyReminders(timeZone: 'Asia/Jakarta');
+    } catch (e, st) {
+      AppLogger.error('notifications.schedule', e, st);
+    }
   }
 
   @override
