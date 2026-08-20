@@ -370,7 +370,7 @@ void main() {
     );
 
     testWidgets(
-      'M4 checkout surfaces NO_CHECKIN failure when no check-in exists',
+      'M4 checkout surfaces NO_CHECKIN failure when no attendance row exists',
       (WidgetTester tester) async {
         final _FakeFaceService face = _FakeFaceService()
           ..nextResult = FaceResult(
@@ -395,10 +395,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.pump(const Duration(milliseconds: 50));
 
-        expect(
-          find.text('Anda belum melakukan presensi masuk hari ini.'),
-          findsOneWidget,
-        );
+        expect(find.text('Belum ada data presensi hari ini.'), findsOneWidget);
       },
     );
   });

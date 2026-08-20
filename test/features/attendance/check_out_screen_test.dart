@@ -50,7 +50,9 @@ void main() {
       checkOutAt: checkedOut ? DateTime(2026, 8, 11, 16, 17) : null,
       status: checkedOut
           ? AttendanceStatus.checkedOut
-          : AttendanceStatus.present,
+          : hasCheckIn
+          ? AttendanceStatus.present
+          : AttendanceStatus.late,
       processingStatus: ProcessingStatus.valid,
       distanceM: 12,
       attendanceId: 'att-1',
@@ -92,20 +94,40 @@ void main() {
     },
   );
 
-  testWidgets('shows empty state when no check-in today', (
+  testWidgets('shows empty state when there is no attendance row today', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      _wrap(today: today(hasCheckIn: false), school: school),
+      _wrap(
+        today: TodayAttendance(
+          attendanceDate: DateTime(2026, 8, 11),
+          status: AttendanceStatus.present,
+          processingStatus: ProcessingStatus.valid,
+        ),
+        school: school,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(
-      find.text('Anda belum melakukan presensi masuk hari ini.'),
-      findsOneWidget,
-    );
+    expect(find.text('Belum ada data presensi hari ini.'), findsOneWidget);
   });
+
+  testWidgets(
+    'allows check-out for a late day without check-in (BR-20 updated)',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _wrap(today: today(hasCheckIn: false), school: school),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Check-Out'), findsOneWidget);
+      expect(find.text('Terlambat'), findsOneWidget);
+      expect(find.text('Jam masuk'), findsOneWidget);
+      expect(find.text('Ringkasan presensi masuk'), findsOneWidget);
+    },
+  );
 
   testWidgets('shows auto-checkout message when status is auto_checkout', (
     WidgetTester tester,

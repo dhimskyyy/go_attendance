@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/routing/routes.dart';
+import '../../../../core/utils/date_time_utils.dart';
 import '../../../../services/cache_service.dart';
 import '../../../../services/location_service.dart';
 import '../../../../shared/providers/connectivity_provider.dart';
@@ -330,6 +331,7 @@ class _ActionButtons extends ConsumerWidget {
     final AsyncValue<GeoPoint> locationAsync = ref.watch(
       locationStreamProvider,
     );
+    final AsyncValue<School> schoolAsync = ref.watch(schoolProvider);
 
     final bool locationDenied = locationAsync.hasError;
     final TodayAttendance? today = todayAsync.valueOrNull;
@@ -337,9 +339,24 @@ class _ActionButtons extends ConsumerWidget {
     final bool hasCheckedOut = today?.hasCheckedOut ?? false;
     final bool isTodayLoading = todayAsync.isLoading;
 
-    // Enable check-in button even if already checked in, to show the dialog
-    final bool enableCheckIn = !locationDenied;
-    final bool canCheckOut = hasCheckedIn && !hasCheckedOut && !locationDenied;
+    final School? school = schoolAsync.valueOrNull;
+    final bool checkInOpen =
+        school == null ||
+        DateTimeUtils.isCheckInAllowed(
+          DateTime.now(),
+          school.timezone,
+          startHour: _hour(school.checkinStart, 6),
+          endHour: _hour(school.ontimeThreshold, 7),
+          endMinute: _minute(school.ontimeThreshold, 15),
+        );
+
+    // Check-in is a hard window (06:00–07:15). Keep it tappable only while
+    // the window is open or when the user already checked in (dialog).
+    final bool enableCheckIn = !locationDenied && (checkInOpen || hasCheckedIn);
+    // Teachers who skipped check-in are auto-marked late server-side and may
+    // still check out as long as a daily row exists.
+    final bool hasRow = (today?.attendanceId != null) || hasCheckedIn;
+    final bool canCheckOut = hasRow && !hasCheckedOut && !locationDenied;
 
     return Column(
       children: <Widget>[
@@ -361,7 +378,11 @@ class _ActionButtons extends ConsumerWidget {
                   }
                 }
               : null,
-          helper: locationDenied ? 'Location permission required.' : null,
+          helper: locationDenied
+              ? 'Location permission required.'
+              : !checkInOpen && !hasCheckedIn
+              ? 'Presensi masuk ditutup pukul ${school.ontimeThreshold}.'
+              : null,
         ),
         const SizedBox(height: 12),
         PrimaryButton(
@@ -378,6 +399,14 @@ class _ActionButtons extends ConsumerWidget {
         ],
       ],
     );
+  }
+
+  static int _hour(String hhmm, int fallback) =>
+      int.tryParse(hhmm.split(':').first) ?? fallback;
+
+  static int _minute(String hhmm, int fallback) {
+    final List<String> parts = hhmm.split(':');
+    return parts.length > 1 ? int.tryParse(parts[1]) ?? fallback : fallback;
   }
 
   void _showAlreadyCheckedInDialog(
@@ -402,7 +431,9 @@ class _ActionButtons extends ConsumerWidget {
           content: Text('Anda sudah check in hari ini pada tanggal $dateStr.'),
           actions: <Widget>[
             TextButton(
-              style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(48, 48))),
+              style: ButtonStyle(
+                minimumSize: WidgetStateProperty.all(const Size(48, 48)),
+              ),
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Tutup'),
             ),

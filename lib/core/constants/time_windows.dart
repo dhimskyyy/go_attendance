@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 /// Per-school overrides live in `schools.checkin_start` /
 /// `schools.ontime_threshold` / `schools.checkout_start`; these constants are
 /// the client-side mirrors used for UI gating and are validated server-side.
+///
+/// Check-in is a HARD window of [checkInStart]..[onTimeThreshold]: past the
+/// threshold the RPC rejects with `TOO_LATE` and the scheduler auto-marks the
+/// day as late (no check-in photo).
 @immutable
 class TimeWindows {
   const TimeWindows._();

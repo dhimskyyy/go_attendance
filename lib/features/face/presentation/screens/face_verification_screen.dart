@@ -109,9 +109,9 @@ class _FaceVerificationScreenState
 
       if (_isCheckOut) {
         final today = await ref.read(todayAttendanceProvider.future);
-        if (!today.hasCheckedIn) {
+        if (today.attendanceId == null) {
           throw const ValidationFailure(
-            'Anda belum melakukan presensi masuk hari ini.',
+            'Belum ada data presensi hari ini.',
             ValidationReason.noCheckIn,
           );
         }
@@ -240,7 +240,9 @@ class _FaceVerificationScreenState
           ),
           actions: <Widget>[
             TextButton(
-              style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(48, 48))),
+              style: ButtonStyle(
+                minimumSize: WidgetStateProperty.all(const Size(48, 48)),
+              ),
               onPressed: () {
                 autoCloseTimer?.cancel();
                 Navigator.of(context).pop();

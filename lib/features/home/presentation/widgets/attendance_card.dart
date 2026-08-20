@@ -68,13 +68,22 @@ class AttendanceCard extends ConsumerWidget {
   ({Color bg, Color fg, String title, String subtitle, IconData icon}) _specFor(
     TodayAttendance t,
   ) {
-    if (!t.hasCheckedIn) {
+    if (!t.hasCheckedIn && t.status != AttendanceStatus.late) {
       return (
         bg: AppColors.surfaceDim,
         fg: AppColors.onSurfaceLight,
         title: 'Not checked in yet',
         subtitle: 'Tap check-in when you arrive at the school.',
         icon: Icons.event_busy_outlined,
+      );
+    }
+    if (!t.hasCheckedIn && t.status == AttendanceStatus.late) {
+      return (
+        bg: AppColors.statusWarning.withValues(alpha: 0.12),
+        fg: AppColors.statusWarning,
+        title: 'Terlambat',
+        subtitle: 'Tidak melakukan presensi masuk hari ini.',
+        icon: Icons.access_time,
       );
     }
     switch (t.status) {

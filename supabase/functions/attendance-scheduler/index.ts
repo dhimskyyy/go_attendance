@@ -32,7 +32,14 @@ const localParts = (instant: Date, timeZone: string) => {
     minute: Number(value("minute")),
     second: Number(value("second")),
     date: `${value("year")}-${value("month")}-${value("day")}`,
+    minutesOfDay: Number(value("hour")) * 60 + Number(value("minute")),
   };
+};
+
+/** Converts an "HH:MM" string into minutes-of-day. */
+const minutesOf = (hhmm: string) => {
+  const [h, m] = (hhmm ?? "07:15").split(":").map(Number);
+  return (Number.isFinite(h) ? h : 7) * 60 + (Number.isFinite(m) ? m : 15);
 };
 
 const localTimeToUtc = (date: string, time: string, timeZone: string) => {
@@ -97,13 +104,15 @@ Deno.serve(async (request) => {
   const now = new Date();
   const { data: schools, error: schoolsError } = await service
     .from("schools")
-    .select("id, timezone");
+    .select("id, timezone, ontime_threshold");
 
   if (schoolsError) return json({ error: schoolsError.message }, 500);
 
   const summary = {
     utc_now: now.toISOString(),
     schools: schools?.length ?? 0,
+    late_marked: 0,
+    late_notifications_inserted: 0,
     open_records: 0,
     reminders_inserted: 0,
     reminders_skipped: 0,
@@ -115,9 +124,86 @@ Deno.serve(async (request) => {
   for (const school of schools ?? []) {
     const timeZone = school.timezone || "Asia/Jakarta";
     const local = localParts(now, timeZone);
+    const thresholdMin = minutesOf(school.ontime_threshold || "07:15");
+
+    // Phase windows in school-local time.
+    const inLateWindow = local.minutesOfDay > thresholdMin;
     const inReminderWindow = local.hour >= 20 || local.hour < 4;
     const inAutoWindow = local.hour === 4 && local.minute < 15;
 
+    if (!inLateWindow && !inReminderWindow && !inAutoWindow) continue;
+
+    // ---- Phase 1: auto-mark teachers who skipped check-in as late ----
+    if (inLateWindow) {
+      // Skip holidays (BR-22) — no attendance rows are generated that day.
+      const { data: holiday, error: holidayError } = await service
+        .from("holidays")
+        .select("id")
+        .eq("school_id", school.id)
+        .eq("holiday_date", local.date)
+        .maybeSingle();
+
+      if (holidayError) return json({ error: holidayError.message }, 500);
+
+      if (!holiday) {
+        const [teachersRes, rowsRes] = await Promise.all([
+          service
+            .from("profiles")
+            .select("id")
+            .eq("school_id", school.id)
+            .eq("role", "teacher")
+            .eq("is_active", true),
+          service
+            .from("attendance")
+            .select("teacher_id")
+            .eq("school_id", school.id)
+            .eq("attendance_date", local.date),
+        ]);
+
+        if (teachersRes.error) return json({ error: teachersRes.error.message }, 500);
+        if (rowsRes.error) return json({ error: rowsRes.error.message }, 500);
+
+        const checkedIn = new Set((rowsRes.data ?? []).map((r) => r.teacher_id));
+        const missing = (teachersRes.data ?? []).filter((t) => !checkedIn.has(t.id));
+
+        if (missing.length > 0) {
+          const lateRows = missing.map((t) => ({
+            teacher_id: t.id,
+            school_id: school.id,
+            attendance_date: local.date,
+            status: "late",
+            is_late: true,
+            processing_status: "valid",
+          }));
+
+          // Idempotent: unique (teacher_id, attendance_date) + ON CONFLICT DO NOTHING.
+          const { data: inserted, error: insertError } = await service
+            .from("attendance")
+            .upsert(lateRows, {
+              onConflict: "teacher_id,attendance_date",
+              ignoreDuplicates: true,
+            })
+            .select("id, teacher_id");
+
+          if (insertError) return json({ error: insertError.message }, 500);
+
+          summary.late_marked += inserted?.length ?? 0;
+
+          for (const row of inserted ?? []) {
+            await insertNotification(service, {
+              user_id: row.teacher_id,
+              type: "late_attendance",
+              title: "Terlambat hari ini",
+              body: "Anda tidak melakukan presensi masuk. Status Anda hari ini adalah terlambat.",
+              related_attendance_id: row.id,
+            });
+            summary.late_notifications_inserted += 1;
+          }
+        }
+      }
+    }
+
+    // ---- Phase 2/3: check-out reminders + auto check-out (existing) ----
     if (!inReminderWindow && !inAutoWindow) continue;
 
     const { data: rows, error: rowsError } = await service

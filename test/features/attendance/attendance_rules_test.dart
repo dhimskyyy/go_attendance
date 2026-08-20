@@ -24,6 +24,18 @@ void main() {
       expect(DateTimeUtils.isCheckInAllowed(time, timezone), isTrue);
     });
 
+    test('07:15:00 UTC+7 IS allowed', () {
+      // 07:15:00 UTC+7 is 00:15:00 UTC (window boundary, still on time)
+      final DateTime time = DateTime.utc(2026, 8, 10, 0, 15, 0);
+      expect(DateTimeUtils.isCheckInAllowed(time, timezone), isTrue);
+    });
+
+    test('07:16:00 UTC+7 is NOT allowed (window closed)', () {
+      // 07:16:00 UTC+7 is 00:16:00 UTC — past the 07:15 cutoff
+      final DateTime time = DateTime.utc(2026, 8, 10, 0, 16, 0);
+      expect(DateTimeUtils.isCheckInAllowed(time, timezone), isFalse);
+    });
+
     test('07:15:00 UTC+7 is NOT late', () {
       // 07:15:00 UTC+7 is 00:15:00 UTC
       final DateTime time = DateTime.utc(2026, 8, 10, 0, 15, 0);

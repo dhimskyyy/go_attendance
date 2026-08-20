@@ -136,7 +136,7 @@ void main() {
         'allowed_radius_m': 100,
         'timezone': 'Asia/Jakarta',
         'checkin_start': '00:00',
-        'ontime_threshold': '07:15',
+        'ontime_threshold': '23:59',
         'checkout_start': '16:00',
       }).toEntity();
 

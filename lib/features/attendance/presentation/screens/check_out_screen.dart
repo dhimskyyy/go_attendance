@@ -32,10 +32,10 @@ class CheckOutScreen extends ConsumerWidget {
           onRetry: () async => ref.invalidate(todayAttendanceProvider),
         ),
         data: (TodayAttendance today) {
-          if (!today.hasCheckedIn) {
+          if (today.attendanceId == null) {
             return const EmptyState(
               icon: Icons.event_busy_outlined,
-              message: 'Anda belum melakukan presensi masuk hari ini.',
+              message: 'Belum ada data presensi hari ini.',
             );
           }
 

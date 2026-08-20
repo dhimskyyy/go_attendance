@@ -35,15 +35,18 @@ class CheckInScreen extends ConsumerWidget {
           final bool isInRange =
               distanceMeters != null && distanceMeters <= kMaxCheckInRadiusM;
 
-          final int startHour =
-              int.tryParse(school.checkinStart.split(':').first) ?? 6;
-          final bool isTimeAllowed = DateTimeUtils.isCheckInAllowed(
+          final List<int> start = _hourMinute(school.checkinStart, 6, 0);
+          final List<int> end = _hourMinute(school.ontimeThreshold, 7, 15);
+          final ({int hour, int minute}) tod = DateTimeUtils.schoolTimeOfDay(
             DateTime.now(),
             school.timezone,
-            startHour: startHour,
           );
+          final int nowMinutes = tod.hour * 60 + tod.minute;
+          final bool isTooEarly = nowMinutes < start[0] * 60 + start[1];
+          final bool isTooLate = nowMinutes > end[0] * 60 + end[1];
+          final bool isWindowOpen = !isTooEarly && !isTooLate;
 
-          final bool canAttempt = isGpsReady && isTimeAllowed;
+          final bool canAttempt = isGpsReady && isWindowOpen;
 
           void onProceed() {
             if (!isInRange) {
@@ -63,7 +66,11 @@ class CheckInScreen extends ConsumerWidget {
           }
 
           String? helperText;
-          if (!isTimeAllowed) {
+          if (isTooLate) {
+            helperText =
+                'Presensi masuk ditutup pukul ${school.ontimeThreshold}. '
+                'Anda dinyatakan terlambat hari ini.';
+          } else if (isTooEarly) {
             helperText = 'Check-in opens at ${school.checkinStart}.';
           } else if (!isGpsReady) {
             helperText = 'Waiting for high-accuracy GPS signal...';
@@ -155,5 +162,19 @@ class CheckInScreen extends ConsumerWidget {
     if (p == null) return null;
     final GeoPoint here = GeoPoint(lat: school.latitude, lng: school.longitude);
     return here.distanceTo(p).round();
+  }
+
+  static List<int> _hourMinute(
+    String hhmm,
+    int defaultHour,
+    int defaultMinute,
+  ) {
+    final List<String> parts = hhmm.split(':');
+    return <int>[
+      int.tryParse(parts.first) ?? defaultHour,
+      parts.length > 1
+          ? int.tryParse(parts[1]) ?? defaultMinute
+          : defaultMinute,
+    ];
   }
 }

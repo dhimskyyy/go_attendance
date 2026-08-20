@@ -54,14 +54,22 @@ class DateTimeUtils {
     return (hour: t.hour, minute: t.minute);
   }
 
-  /// Evaluates whether check-in is allowed (>= startHour in school timezone).
+  /// Evaluates whether check-in is allowed in the school timezone: on or after
+  /// [startHour]:[startMinute] and no later than [endHour]:[endMinute]. Past
+  /// the on-time threshold (default 07:15) the check-in window is CLOSED and
+  /// the day is marked late server-side (BR-1/BR-2).
   static bool isCheckInAllowed(
     DateTime utc,
     String ianaTimezone, {
     int startHour = 6,
+    int startMinute = 0,
+    int endHour = 7,
+    int endMinute = 15,
   }) {
     final ({int hour, int minute}) tod = schoolTimeOfDay(utc, ianaTimezone);
-    return tod.hour >= startHour;
+    final int minutes = tod.hour * 60 + tod.minute;
+    return minutes >= startHour * 60 + startMinute &&
+        minutes <= endHour * 60 + endMinute;
   }
 
   /// Evaluates whether check-out is allowed (>= 16:00 in school timezone,
@@ -76,7 +84,8 @@ class DateTimeUtils {
     return minutes >= startHour * 60;
   }
 
-  /// Evaluates whether check-in is late (> 07:15 in school timezone).
+  /// Evaluates whether the check-in window has closed (> 07:15 in school
+  /// timezone) — the server rejects with TOO_LATE past this point.
   static bool isCheckInLate(DateTime utc, String ianaTimezone) {
     final ({int hour, int minute}) tod = schoolTimeOfDay(utc, ianaTimezone);
     final int minutes = tod.hour * 60 + tod.minute;

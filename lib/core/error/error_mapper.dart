@@ -100,8 +100,18 @@ class ErrorMapper {
         ValidationReason.holiday,
       );
     }
+    if (msg.contains('ALREADY_CHECKED_OUT')) {
+      return const ValidationFailure(
+        'Anda sudah melakukan presensi pulang hari ini.',
+        ValidationReason.duplicate,
+      );
+    }
     if (msg.contains('TOO_LATE')) {
-      return const ValidationFailure('Too late.', ValidationReason.tooLate);
+      return const ValidationFailure(
+        'Anda telah melewati batas waktu presensi masuk (07:15). '
+        'Status Anda hari ini adalah terlambat.',
+        ValidationReason.tooLate,
+      );
     }
     return ServerFailure(msg);
   }

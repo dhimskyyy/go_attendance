@@ -15,6 +15,7 @@ import 'package:go_attendance/features/home/presentation/screens/home_screen.dar
 import 'package:go_attendance/services/cache_service.dart';
 import 'package:go_attendance/services/location_service.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:timezone/data/latest.dart' as tz;
 
 class _StubDataSource implements HomeDataSource {
   final SchoolModel school;
@@ -138,6 +139,8 @@ class _OfflineConnectivityService implements ConnectivityService {
 }
 
 void main() {
+  setUpAll(tz.initializeTimeZones);
+
   final SchoolModel sampleSchool = SchoolModel.fromJson(<String, dynamic>{
     'id': 'school-1',
     'name': 'SMA Test',
@@ -212,6 +215,31 @@ void main() {
       expect(find.text('Check in'), findsOneWidget);
       expect(find.text('Check out'), findsOneWidget);
     });
+
+    testWidgets(
+      'renders late card for a late day without check-in (no photo)',
+      (WidgetTester tester) async {
+        await pumpHome(
+          tester,
+          dataSource: _StubDataSource(
+            school: sampleSchool,
+            today: TodayAttendanceModel(
+              attendanceDate: DateTime.now(),
+              status: AttendanceStatus.late,
+              isLate: true,
+              processingStatus: ProcessingStatus.valid,
+              attendanceId: 'att-late',
+            ),
+          ),
+        );
+
+        expect(find.text('Terlambat'), findsWidgets);
+        expect(
+          find.text('Tidak melakukan presensi masuk hari ini.'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets(
       'shows already checked in dialog when clicking check-in button if already checked in',
